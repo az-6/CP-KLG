@@ -11,28 +11,38 @@ import ProductRail from '../components/ProductRail.astro';
 import ProofLedger from '../components/ProofLedger.astro';
 import SectionHeading from '../components/SectionHeading.astro';
 import CompanyPlate from '../components/CompanyPlate.astro';
+import { features } from '../config/features';
 import { companyCopy, meetingHrefFor, routes, type Locale } from '../i18n';
+import { heroMedia, heroVideo, type HeroVideo } from '../lib/media';
 import { hasItems } from '../lib/optional-sections';
 import { getHomeFacts } from '../lib/sanity/evidence-repository';
+import { getHomeHero } from '../lib/sanity/home-hero-repository';
 import { getActivePartners, getLatestNews } from '../lib/sanity/news-partner-repository';
 import { getProductCatalog } from '../lib/sanity/product-repository';
 import { isWhatsAppHref } from '../lib/whatsapp';
 
 interface Props {
   locale: Locale;
+  /** Hanya untuk halaman uji: ganti hero video dari Sanity. */
+  heroVideoOverride?: HeroVideo;
 }
 
-const { locale } = Astro.props;
+const { locale, heroVideoOverride } = Astro.props;
 const copy = companyCopy[locale];
 const meetingHref = meetingHrefFor(locale);
 const isId = locale === 'id';
 
-const [{ products }, latestNews, partners, homeFacts] = await Promise.all([
+const [{ products }, latestNews, partners, homeFacts, homeHero] = await Promise.all([
   getProductCatalog(locale),
-  getLatestNews(3, locale),
+  features.news ? getLatestNews(3, locale) : Promise.resolve([]),
   getActivePartners(locale),
   getHomeFacts(locale),
+  getHomeHero(locale),
 ]);
+// Video hero dimatikan dulu lewat features.heroVideo; halaman uji tetap bisa memaksanya.
+const heroClip = heroVideoOverride ?? (features.heroVideo ? heroVideo(homeHero) : null);
+// Panel foto juga dimatikan dulu (features.heroPhotos): hero teks saja.
+const heroItems = heroClip || !features.heroPhotos ? [] : heroMedia(homeHero, products, locale);
 const featuredProducts = products.slice(0, 12);
 
 const text = isId
@@ -105,6 +115,8 @@ const text = isId
   title={copy.heroTitle}
   description={copy.heroDescription}
   primaryHref={meetingHref}
+  media={heroItems}
+  video={heroClip}
 />
 
 {hasItems(homeFacts) && (
@@ -114,7 +126,7 @@ const text = isId
 )}
 
 {hasItems(partners) && (
-  <section class="section section--shade" aria-labelledby="partners-title" data-draft>
+  <section class="section section--shade" aria-labelledby="partners-title">
     <div class="container">
       <SectionHeading id="partners-title" title={text.partners} description={text.partnersDescription} align="split" />
       <PartnerGrid {partners} />
@@ -122,7 +134,7 @@ const text = isId
   </section>
 )}
 
-<section class="section" data-draft>
+<section class="section">
   <div class="container products-split">
     <div class="products-split__intro">
       <SectionHeading title={text.products} description={text.productsDescription} />
@@ -132,14 +144,14 @@ const text = isId
   </div>
 </section>
 
-<section class="section section--shade" data-draft>
+<section class="section section--shade">
   <div class="container">
     <SectionHeading title={text.proofs} description={text.proofsDescription} align="split" />
     <ProofLedger proofs={copy.proofs} locale={locale} />
   </div>
 </section>
 
-<section class="section hull" data-draft>
+<section class="section hull">
   <div class="container">
     <SectionHeading title={text.process} description={text.processDescription} align="split" />
     <ProcessTimeline steps={copy.process} compact />
@@ -149,7 +161,7 @@ const text = isId
   </div>
 </section>
 
-<section class="section spec" data-draft>
+<section class="section spec">
   <div class="container spec__grid">
     <div class="spec__copy">
       <h2>{text.spec}</h2>
@@ -167,14 +179,14 @@ const text = isId
   </div>
 </section>
 
-<section class="section hull" aria-labelledby="locations-title" data-draft>
+<section class="section hull" aria-labelledby="locations-title">
   <div class="container">
     <SectionHeading id="locations-title" title={text.map} />
     <LocationsMap locale={locale} titleId="locations-title" />
   </div>
 </section>
 
-<section class="section" data-draft>
+<section class="section">
   <div class="container about-preview">
     <CompanyPlate locale={locale} />
     <div>
@@ -186,7 +198,7 @@ const text = isId
 </section>
 
 {hasItems(latestNews) && (
-  <section class="section section--shade" aria-labelledby="latest-news-title" data-latest-news data-draft>
+  <section class="section section--shade" aria-labelledby="latest-news-title" data-latest-news>
     <div class="container">
       <SectionHeading id="latest-news-title" title={text.news} description={text.newsDescription} align="split" />
       <div class="news-grid">

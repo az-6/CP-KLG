@@ -1,5 +1,6 @@
 import sitemap from '@astrojs/sitemap';
 import { defineConfig } from 'astro/config';
+import { features } from './src/config/features';
 
 // Domain kanonis produksi. Dipakai sebagai cadangan agar build produksi tidak
 // pernah jatuh ke domain *.vercel.app bila SITE_URL lupa diset atau diisi kosong
@@ -19,8 +20,22 @@ const site =
   ?? (vercelProjectUrl ? `https://${vercelProjectUrl}` : undefined)
   ?? 'http://localhost:4321';
 
+// Selama berita dimatikan, tautan lama ke daftar berita diarahkan ke beranda
+// alih-alih 404.
+const newsRedirects: Record<string, string> = features.news ? {} : { '/berita': '/', '/en/news': '/en/' };
+
 export default defineConfig({
   output: 'static',
   site,
-  integrations: [sitemap()],
+  redirects: newsRedirects,
+  integrations: [
+    sitemap({
+      filter: (page) => {
+        const { pathname } = new URL(page);
+        // Halaman uji fixture (tes e2e) tidak pernah masuk sitemap.
+        if (pathname.startsWith('/uji/')) return false;
+        return features.news || !/\/(berita|en\/news)\/?$/.test(pathname);
+      },
+    }),
+  ],
 });

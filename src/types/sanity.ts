@@ -12,6 +12,25 @@ export interface SanityImage {
   hotspot?: { x: number; y: number; height: number; width: number };
 }
 
+/** Video Sanity (tipe `videoFile`); URL dan mime diambil dari aset lewat GROQ. */
+export interface SanityVideo {
+  url?: string;
+  mimeType?: string;
+  title: string;
+  caption?: string;
+  titleEn?: string;
+  captionEn?: string;
+  poster?: Omit<SanityImage, 'alt'> & { alt?: string };
+}
+
+export interface HomeHeroDocument {
+  slides: SanityImage[];
+  /** Video lebar (16:9) untuk desktop; teks hero dibuat di dalam video. */
+  video?: SanityVideo | null;
+  /** Video tegak (4:5) untuk ponsel; kosong berarti ponsel memakai video lebar. */
+  videoPortrait?: SanityVideo | null;
+}
+
 export interface SeoFields {
   title?: string;
   description?: string;
@@ -41,6 +60,7 @@ export interface ProductDocument {
   excerpt: string;
   description: PortableBody;
   images: SanityImage[];
+  videos?: SanityVideo[];
   sizes?: string[];
   forms?: string[];
   condition?: string[];

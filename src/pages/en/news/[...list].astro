@@ -1,0 +1,11 @@
+---
+import { features } from '../../../config/features';
+import NewsListPage from '../../../views/NewsListPage.astro';
+
+// /en/news is only built while the news feature is on; otherwise it redirects home (astro.config.ts).
+export function getStaticPaths() {
+  return features.news ? [{ params: { list: undefined } }] : [];
+}
+---
+
+<NewsListPage locale="en" />

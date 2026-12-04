@@ -47,7 +47,7 @@ const text = locale === 'id'
 
 <PageHero locale={locale} title={text.title} description={text.lede} />
 
-<section class="section" data-draft>
+<section class="section">
   <div class="container process-layout">
     <div class="process-layout__heading">
       <SectionHeading title={text.flow} description={text.flowDescription} />
@@ -56,7 +56,7 @@ const text = locale === 'id'
   </div>
 </section>
 
-<section class="section section--shade" data-draft>
+<section class="section section--shade">
   <div class="container">
     <SectionHeading title={text.focus} description={text.focusDescription} align="split" />
     <ProofLedger proofs={copy.proofs} locale={locale} />
@@ -64,7 +64,7 @@ const text = locale === 'id'
 </section>
 
 {hasItems(processMedia) && (
-  <section class="section" data-draft>
+  <section class="section">
     <div class="container">
       <SectionHeading title={text.media} />
       <MediaGallery items={processMedia} label={text.mediaLabel} />

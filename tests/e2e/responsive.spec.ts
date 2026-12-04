@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
+import { withNews } from './news-paths';
 
-const contentPaths = ['/', '/produk', '/produk/tuna', '/berita', '/berita/test-berita', '/mutu-proses', '/tentang-kami', '/hubungi-kami'];
+const contentPaths = withNews(['/', '/produk', '/produk/tuna', '/berita', '/berita/test-berita', '/mutu-proses', '/tentang-kami', '/hubungi-kami']);
 
 for (const viewport of [
   { width: 360, height: 800 },

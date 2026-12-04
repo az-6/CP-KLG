@@ -1,0 +1,22 @@
+---
+/*
+ * Halaman uji yang hanya dibuat dalam mode fixture (tes e2e), untuk keadaan
+ * yang tidak bisa ditampilkan data fixture utama, misalnya hero video.
+ * Di build produksi getStaticPaths kosong, jadi tidak ada halaman yang terbit.
+ */
+import { sanityFixtures } from '../../data/sanity-fixtures';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { heroVideo } from '../../lib/media';
+import { isSanityFixtureMode } from '../../lib/sanity/config';
+import HomeView from '../../views/HomeView.astro';
+
+export function getStaticPaths() {
+  return isSanityFixtureMode(import.meta.env, process.env) ? [{ params: { page: 'beranda-video' } }] : [];
+}
+
+const video = heroVideo(sanityFixtures.homeHeroVideo) ?? undefined;
+---
+
+<BaseLayout title="Uji hero video" description="Halaman uji hero video." canonicalPath="/uji/beranda-video" locale="id">
+  <HomeView locale="id" heroVideoOverride={video} />
+</BaseLayout>

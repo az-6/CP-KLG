@@ -1,0 +1,11 @@
+---
+import { features } from '../../config/features';
+import NewsListPage from '../../views/NewsListPage.astro';
+
+// Halaman /berita hanya dibuat bila fitur berita aktif; bila mati, /berita dialihkan ke beranda (astro.config.ts).
+export function getStaticPaths() {
+  return features.news ? [{ params: { list: undefined } }] : [];
+}
+---
+
+<NewsListPage locale="id" />

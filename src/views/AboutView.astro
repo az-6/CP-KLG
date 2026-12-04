@@ -73,7 +73,7 @@ const text = isId
 
 <PageHero locale={locale} title={text.title} description={text.lede} />
 
-<section class="section" data-draft>
+<section class="section">
   <div class="container story">
     <CompanyPlate locale={locale} />
     <div>
@@ -90,14 +90,14 @@ const text = isId
   </section>
 )}
 
-<section class="section hull" aria-labelledby="about-locations-title" data-draft>
+<section class="section hull" aria-labelledby="about-locations-title">
   <div class="container">
     <SectionHeading id="about-locations-title" title={text.map} />
     <LocationsMap locale={locale} titleId="about-locations-title" />
   </div>
 </section>
 
-<section class="section" data-draft>
+<section class="section">
   <div class="container">
     <SectionHeading title={text.values} />
     <ul class="ledger">
@@ -112,7 +112,7 @@ const text = isId
 </section>
 
 {hasItems(evidence.team) && (
-  <section class="section section--shade" data-draft>
+  <section class="section section--shade">
     <div class="container">
       <SectionHeading title={text.team} />
       <MediaGallery items={evidence.team} label={text.teamLabel} />
@@ -121,7 +121,7 @@ const text = isId
 )}
 
 {hasItems(evidence.fleet) && (
-  <section class="section" data-draft>
+  <section class="section">
     <div class="container">
       <SectionHeading title={text.fleet} />
       <MediaGallery items={evidence.fleet} label={text.fleetLabel} />
@@ -130,7 +130,7 @@ const text = isId
 )}
 
 {hasItems(evidence.activities) && (
-  <section class="section section--shade" data-draft>
+  <section class="section section--shade">
     <div class="container">
       <SectionHeading title={text.activities} />
       <MediaGallery items={evidence.activities} label={text.activitiesLabel} />
@@ -139,7 +139,7 @@ const text = isId
 )}
 
 {hasItems(evidence.credentials) && (
-  <section class="section" data-draft>
+  <section class="section">
     <div class="container">
       <SectionHeading title={text.credentials} description={text.credentialsDescription} align="split" />
       <CredentialGallery credentials={evidence.credentials} locale={locale} />

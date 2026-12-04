@@ -1,4 +1,7 @@
 import { expect, test } from '@playwright/test';
+import { newsEnabled } from './news-paths';
+
+test.skip(!newsEnabled, 'Berita dimatikan lewat src/config/features.ts');
 
 test('news listing exposes newest published article and navigation', async ({ page }) => {
   await page.goto('/berita');

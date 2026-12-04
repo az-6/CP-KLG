@@ -3,6 +3,7 @@ import type {
   CompanyFactDocument,
   CredentialDocument,
   DocumentationType,
+  HomeHeroDocument,
   NewsDocument,
   OperationalMediaDocument,
   PartnerDocument,
@@ -59,6 +60,15 @@ const products: ProductDocument[] = [
     excerpt: 'Informasi pengujian produk Tuna untuk memvalidasi tampilan katalog.',
     description: [paragraph('tuna-description', 'Deskripsi pengujian produk Tuna.')],
     images: [{ ...image('tuna', 'Foto pengujian produk Tuna'), altEn: 'Test photo of the Tuna product' }],
+    // Klip uji hanya dilayani oleh server test (scripts/serve-static.mjs), tidak ikut ke produksi.
+    videos: [{
+      url: '/__fixtures/tuna-clip.webm',
+      mimeType: 'video/webm',
+      title: 'Video pengujian tuna loin',
+      titleEn: 'Test video of a tuna loin',
+      caption: 'Klip pengujian galeri produk',
+      captionEn: 'Product gallery test clip',
+    }],
     availabilityStatus: 'Tersedia berdasarkan konfirmasi',
     order: 0,
     isActive: true,
@@ -170,7 +180,23 @@ const companyFacts: CompanyFactDocument[] = [
   },
 ];
 
+// Hero Beranda kosong di fixture: panel hero memakai foto pertama setiap produk.
+const homeHero: HomeHeroDocument = { slides: [], video: null, videoPortrait: null };
+
+/*
+ * Hero Beranda dengan dua versi video, hanya untuk halaman uji
+ * /uji/beranda-video (src/pages/uji/[page].astro). Klipnya
+ * dilayani server test, tidak ikut ke produksi.
+ */
+const homeHeroVideo: HomeHeroDocument = {
+  slides: [],
+  video: { url: '/__fixtures/hero-wide.webm', mimeType: 'video/webm', title: 'Video pengujian hero, versi lebar' },
+  videoPortrait: { url: '/__fixtures/hero-portrait.webm', mimeType: 'video/webm', title: 'Video pengujian hero, versi tegak' },
+};
+
 export const sanityFixtures = {
+  homeHero,
+  homeHeroVideo,
   categories,
   products,
   news,

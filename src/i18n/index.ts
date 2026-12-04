@@ -1,3 +1,4 @@
+import { features } from '../config/features';
 import { company } from '../data/company';
 import { getMeetingHref } from '../lib/whatsapp';
 import type { ProcessStep, ProofItem } from '../types/content';
@@ -33,7 +34,7 @@ export interface NavItem {
   hreflang?: Locale;
 }
 
-export const navigation: Record<Locale, NavItem[]> = {
+const fullNavigation: Record<Locale, NavItem[]> = {
   id: [
     { label: 'Beranda', href: '/' },
     { label: 'Produk', href: '/produk' },
@@ -52,6 +53,14 @@ export const navigation: Record<Locale, NavItem[]> = {
   ],
 };
 
+const newsHrefs = new Set<string>(Object.values(routes.news));
+
+/** Menu utama; Berita hanya muncul bila fitur berita aktif (src/config/features.ts). */
+export const navigation: Record<Locale, NavItem[]> = {
+  id: fullNavigation.id.filter((item) => features.news || !newsHrefs.has(item.href)),
+  en: fullNavigation.en.filter((item) => features.news || !newsHrefs.has(item.href)),
+};
+
 export const ui = {
   id: {
     htmlLang: 'id',
@@ -64,7 +73,6 @@ export const ui = {
     meeting: 'Jadwalkan Pertemuan',
     languageLabel: 'Bahasa',
     otherLanguage: 'English',
-    sectionIndex: 'Indeks bagian halaman',
     port: 'Muara Baru · Jakarta',
     since: `Sejak ${company.establishedYear}`,
     footerNav: 'Navigasi',
@@ -85,7 +93,6 @@ export const ui = {
     meeting: 'Schedule a Meeting',
     languageLabel: 'Language',
     otherLanguage: 'Bahasa Indonesia',
-    sectionIndex: 'Page section index',
     port: 'Muara Baru · Jakarta',
     since: `Since ${company.establishedYear}`,
     footerNav: 'Navigation',

@@ -5,7 +5,6 @@ import { ui, type Alternates, type Locale } from '../i18n';
 import { buildOrganizationJsonLd, serializeJsonLd, type PageMetadata } from '../lib/seo';
 import '../styles/global.css';
 import Analytics from '../components/Analytics.astro';
-import DraftRail from '../components/DraftRail.astro';
 import Footer from '../components/Footer.astro';
 import Header from '../components/Header.astro';
 import favicon from '../assets/favicon.png';
@@ -75,7 +74,6 @@ const hreflangLinks = Object.entries(alternates).map(([lang, path]) => ({ lang, 
       <slot />
     </main>
     <Footer locale={locale} />
-    <DraftRail locale={locale} />
     <Analytics />
   </body>
 </html>

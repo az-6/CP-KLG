@@ -13,7 +13,7 @@ const { locale, title, description, port = true } = Astro.props;
 const t = ui[locale];
 ---
 
-<section class="page-hero hull hull--seams" data-draft>
+<section class="page-hero hull hull--seams">
   <div class="container page-hero__inner">
     <h1>{title}</h1>
     {port && <p class="port-line"><span>{t.port}</span><span>{t.since}</span></p>}

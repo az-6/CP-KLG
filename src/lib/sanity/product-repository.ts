@@ -6,6 +6,7 @@ import { sanityClient } from './client';
 import { isSanityFixtureMode } from './config';
 import { localizeCategory, localizeProduct } from './localize';
 import { sanitizeProduct } from './sanitize';
+import { VIDEO_PROJECTION } from './video';
 
 export interface ProductCatalog {
   categories: ProductCategoryDocument[];
@@ -37,6 +38,7 @@ export const PRODUCT_CATALOG_QUERY = groq`{
     excerpt,
     description,
     images,
+    "videos": videos[]{ ${VIDEO_PROJECTION} },
     sizes,
     forms,
     condition,

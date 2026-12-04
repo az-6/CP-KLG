@@ -2,6 +2,7 @@ import type { Locale } from '../../i18n';
 import type {
   CompanyFactDocument,
   CredentialDocument,
+  HomeHeroDocument,
   NewsDocument,
   OperationalMediaDocument,
   PartnerDocument,
@@ -9,6 +10,7 @@ import type {
   ProductCategoryDocument,
   ProductDocument,
   SanityImage,
+  SanityVideo,
   SeoFields,
 } from '../../types/sanity';
 
@@ -25,6 +27,20 @@ const filledBody = (value?: PortableBody) => (value && value.length ? value : un
 export function localizeImage<T extends SanityImage | undefined>(image: T, locale: Locale): T {
   if (!image || locale === 'id') return image;
   return { ...image, alt: filled(image.altEn) ?? image.alt, caption: filled(image.captionEn) ?? image.caption };
+}
+
+export function localizeVideo(video: SanityVideo, locale: Locale): SanityVideo {
+  if (locale === 'id') return video;
+  return { ...video, title: filled(video.titleEn) ?? video.title, caption: filled(video.captionEn) ?? video.caption };
+}
+
+export function localizeHomeHero(hero: HomeHeroDocument, locale: Locale): HomeHeroDocument {
+  if (locale === 'id') return hero;
+  return {
+    slides: hero.slides.map((image) => localizeImage(image, locale)),
+    video: hero.video ? localizeVideo(hero.video, locale) : hero.video,
+    videoPortrait: hero.videoPortrait ? localizeVideo(hero.videoPortrait, locale) : hero.videoPortrait,
+  };
 }
 
 export function localizeBody(body: PortableBody, locale: Locale): PortableBody {
@@ -66,6 +82,7 @@ export function localizeProduct(
     excerpt: filled(en?.excerpt) ?? product.excerpt,
     description: localizeBody(filledBody(en?.description) ?? product.description, locale),
     images: product.images.map((image) => localizeImage(image, locale)),
+    videos: product.videos?.map((video) => localizeVideo(video, locale)),
     sizes: filledList(en?.sizes) ?? product.sizes,
     forms: filledList(en?.forms) ?? product.forms,
     condition: filledList(en?.condition) ?? product.condition,

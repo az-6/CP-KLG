@@ -1,41 +1,349 @@
 ---
-import type { SanityImage as SanityImageData } from '../types/sanity';
-import { getLocalProductPhotos } from '../data/product-photos';
-import { isSanityFixtureMode } from '../lib/sanity/config';
-import SanityImage from './SanityImage.astro';
+import type { Locale } from '../i18n';
+import { productMedia } from '../lib/media';
+import type { ProductDocument } from '../types/sanity';
+import AutoplayVideo from './AutoplayVideo.astro';
 
-interface Props { images: SanityImageData[]; productName: string; productSlug?: string; locale?: 'id' | 'en' }
-const { images, productName, productSlug = '', locale = 'id' } = Astro.props;
-const localPhotos = getLocalProductPhotos({ slug: productSlug, name: productName }, locale);
-const useLocalPhotos = localPhotos.length > 0 && (images.length === 0 || isSanityFixtureMode(import.meta.env, process.env));
+interface Props {
+  product: ProductDocument;
+  locale?: Locale;
+}
+
+/*
+ * Panggung berukuran tetap (4:3) agar foto portrait, landscape, dan video
+ * tampil dalam bingkai yang sama. Thumbnail adalah tautan ke tiap media,
+ * jadi galeri tetap bisa dipakai tanpa JavaScript.
+ */
+const { product, locale = 'id' } = Astro.props;
+const items = productMedia(product, locale);
+const many = items.length > 1;
+const idFor = (index: number) => `media-${product.slug}-${index + 1}`;
+const label = locale === 'en'
+  ? { gallery: `${product.name} photos and videos`, thumbs: 'Choose a photo or video', prev: 'Previous media', next: 'Next media', video: 'Video', of: 'of', photo: 'Photo' }
+  : { gallery: `Foto dan video ${product.name}`, thumbs: 'Pilih foto atau video', prev: 'Media sebelumnya', next: 'Media berikutnya', video: 'Video', of: 'dari', photo: 'Foto' };
 ---
 
-<div class="product-gallery" aria-label={locale === 'en' ? `${productName} product photos` : `Foto produk ${productName}`}>
-  {useLocalPhotos && localPhotos.map((photo, index) => (
-    <figure class:list={{ 'product-gallery__primary': index === 0 }}>
-      <img
-        src={photo.src}
-        width={photo.width}
-        height={photo.height}
-        alt={photo.alt}
-        loading={index === 0 ? 'eager' : 'lazy'}
-        decoding="async"
-      />
-    </figure>
-  ))}
-  {!useLocalPhotos && images.map((image, index) => (
-    <figure class:list={{ 'product-gallery__primary': index === 0 }}>
-      <SanityImage image={image} width={1200} height={800} widths={[480, 768, 1200]} sizes={index === 0 ? '(max-width: 900px) 100vw, 60vw' : '(max-width: 900px) 50vw, 30vw'} loading={index === 0 ? 'eager' : 'lazy'} />
-      {image.caption && <figcaption>{image.caption}</figcaption>}
-    </figure>
-  ))}
-</div>
+{items.length > 0 && (
+  <div class="gallery" data-gallery aria-label={label.gallery} role="group">
+    <ul class="gallery__track" data-gallery-track tabindex={many ? 0 : undefined} aria-label={many ? label.gallery : undefined}>
+      {items.map((item, index) => (
+        <li class="gallery__slide" id={idFor(index)} data-gallery-slide>
+          <figure>
+            <div class="gallery__frame">
+              {item.kind === 'video' ? (
+                <AutoplayVideo video={item} locale={locale} />
+              ) : (
+                <img
+                  src={item.src}
+                  srcset={item.srcset}
+                  sizes="(max-width: 860px) 100vw, 56vw"
+                  width={item.width}
+                  height={item.height}
+                  alt={item.alt}
+                  loading={index === 0 ? 'eager' : 'lazy'}
+                  fetchpriority={index === 0 ? 'high' : undefined}
+                  decoding="async"
+                />
+              )}
+            </div>
+            {item.caption && <figcaption>{item.caption}</figcaption>}
+          </figure>
+        </li>
+      ))}
+    </ul>
+
+    {many && (
+      <div class="gallery__bar">
+        <p class="gallery__count" aria-live="polite">
+          <span data-gallery-current>1</span>
+          <span aria-hidden="true">/</span>
+          <span class="visually-hidden">{label.of}</span>
+          <span>{items.length}</span>
+        </p>
+        <div class="gallery__arrows" data-gallery-arrows hidden>
+          <button type="button" class="gallery__arrow" data-gallery-prev aria-label={label.prev}>
+            <svg aria-hidden="true" viewBox="0 0 20 20" width="20" height="20">
+              <path d="M17 10H4.5M9.5 5l-5 5 5 5" fill="none" stroke="currentColor" stroke-linecap="square" stroke-width="2.4" />
+            </svg>
+          </button>
+          <button type="button" class="gallery__arrow" data-gallery-next aria-label={label.next}>
+            <svg aria-hidden="true" viewBox="0 0 20 20" width="20" height="20">
+              <path d="M3 10h12.5M10.5 5l5 5-5 5" fill="none" stroke="currentColor" stroke-linecap="square" stroke-width="2.4" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    )}
+
+    {many && (
+      <ol class="gallery__thumbs" aria-label={label.thumbs}>
+        {items.map((item, index) => (
+          <li>
+            <a href={`#${idFor(index)}`} data-gallery-thumb aria-current={index === 0 ? 'true' : undefined}>
+              {item.kind === 'video' ? (
+                <>
+                  {item.poster ? <img src={item.poster.src} width={item.poster.width} height={item.poster.height} alt="" loading="lazy" decoding="async" /> : <span class="gallery__thumb-blank" aria-hidden="true" />}
+                  <span class="gallery__thumb-video">
+                    <svg aria-hidden="true" viewBox="0 0 20 20" width="12" height="12"><path d="M6 4l10 6-10 6z" fill="currentColor" /></svg>
+                    {label.video}
+                  </span>
+                  <span class="visually-hidden">{`${index + 1}: ${item.title}`}</span>
+                </>
+              ) : (
+                <>
+                  <img src={item.src} srcset={item.srcset} sizes="6rem" width={item.width} height={item.height} alt="" loading="lazy" decoding="async" style={`object-position: ${item.position}`} />
+                  <span class="visually-hidden">{`${label.photo} ${index + 1}: ${item.alt}`}</span>
+                </>
+              )}
+            </a>
+          </li>
+        ))}
+      </ol>
+    )}
+  </div>
+)}
+
+<script>
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+  document.querySelectorAll<HTMLElement>('[data-gallery]').forEach((gallery) => {
+    const track = gallery.querySelector<HTMLElement>('[data-gallery-track]');
+    const slides = [...gallery.querySelectorAll<HTMLElement>('[data-gallery-slide]')];
+    const thumbs = [...gallery.querySelectorAll<HTMLAnchorElement>('[data-gallery-thumb]')];
+    const arrows = gallery.querySelector<HTMLElement>('[data-gallery-arrows]');
+    const prev = gallery.querySelector<HTMLButtonElement>('[data-gallery-prev]');
+    const next = gallery.querySelector<HTMLButtonElement>('[data-gallery-next]');
+    const current = gallery.querySelector<HTMLElement>('[data-gallery-current]');
+    if (!track || slides.length < 2 || !arrows || !prev || !next || !current) return;
+
+    let index = 0;
+    const behavior = (): ScrollBehavior => (reducedMotion.matches ? 'auto' : 'smooth');
+
+    const mark = (nextIndex: number) => {
+      index = nextIndex;
+      current.textContent = String(index + 1);
+      thumbs.forEach((thumb, thumbIndex) => {
+        if (thumbIndex === index) thumb.setAttribute('aria-current', 'true');
+        else thumb.removeAttribute('aria-current');
+      });
+    };
+
+    // Menggeser track saja, tanpa melompatkan halaman seperti tautan #anchor.
+    const go = (nextIndex: number) => {
+      const target = (nextIndex + slides.length) % slides.length;
+      track.scrollTo({ left: slides[target].offsetLeft - slides[0].offsetLeft, behavior: behavior() });
+      mark(target);
+    };
+
+    thumbs.forEach((thumb, thumbIndex) => {
+      thumb.addEventListener('click', (event) => {
+        event.preventDefault();
+        go(thumbIndex);
+      });
+    });
+    prev.addEventListener('click', () => go(index - 1));
+    next.addEventListener('click', () => go(index + 1));
+
+    track.addEventListener('keydown', (event) => {
+      if (event.key === 'ArrowRight') { event.preventDefault(); go(index + 1); }
+      if (event.key === 'ArrowLeft') { event.preventDefault(); go(index - 1); }
+    });
+
+    // Sinkron saat digeser dengan jari atau trackpad.
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting && entry.intersectionRatio >= 0.6) mark(slides.indexOf(entry.target as HTMLElement));
+        });
+      },
+      { root: track, threshold: [0.6] },
+    );
+    slides.forEach((slide) => observer.observe(slide));
+
+    arrows.hidden = false;
+  });
+</script>
 
 <style>
-  .product-gallery { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem; }
-  .product-gallery figure { margin: 0; border: var(--rule) solid var(--ink); background: var(--paint-shade); }
-  .product-gallery__primary { grid-column: 1 / -1; }
-  .product-gallery img,
-  .product-gallery :global(img) { display: block; width: 100%; height: 100%; max-height: 38rem; object-fit: cover; }
-  .product-gallery figcaption { padding: 0.7rem 0.85rem; border-top: var(--rule) solid var(--ink); color: var(--ink-soft); font-size: var(--text-small); }
+  .gallery {
+    min-width: 0;
+  }
+
+  /* position: relative agar teks khusus pembaca layar ikut terpotong oleh track. */
+  .gallery__track {
+    position: relative;
+    display: grid;
+    grid-auto-columns: 100%;
+    grid-auto-flow: column;
+    margin: 0;
+    padding: 0;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    list-style: none;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+
+  .gallery__track::-webkit-scrollbar {
+    display: none;
+  }
+
+  .gallery__track:focus-visible {
+    outline-offset: 4px;
+  }
+
+  .gallery__slide {
+    min-width: 0;
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+  }
+
+  .gallery figure {
+    margin: 0;
+  }
+
+  /* Bingkai tetap: foto ditampilkan utuh di atas dek abu-abu, tidak dipotong. */
+  .gallery__frame {
+    overflow: hidden;
+    aspect-ratio: 4 / 3;
+    border: var(--rule) solid var(--ink);
+    background: var(--paint-shade);
+  }
+
+  .gallery__frame > img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+
+  .gallery figcaption {
+    padding: 0.7rem 0.85rem;
+    border: var(--rule) solid var(--ink);
+    border-top: 0;
+    color: var(--ink-soft);
+    font-size: var(--text-small);
+  }
+
+  .gallery__bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 0.75rem;
+  }
+
+  .gallery__count {
+    display: flex;
+    gap: 0.4rem;
+    margin: 0;
+    font-size: var(--text-numeral);
+    font-feature-settings: 'tnum' 1, 'lnum' 1;
+    font-stretch: var(--stretch-draft);
+    font-weight: 820;
+    line-height: 1;
+  }
+
+  .gallery__arrows {
+    display: flex;
+  }
+
+  .gallery__arrows[hidden] {
+    display: none;
+  }
+
+  .gallery__arrow {
+    display: grid;
+    width: 3.25rem;
+    height: 3.25rem;
+    border: var(--rule) solid var(--ink);
+    color: var(--ink);
+    background: var(--paint);
+    cursor: pointer;
+    place-items: center;
+    transition: background-color 220ms var(--ease-out), color 220ms var(--ease-out);
+  }
+
+  .gallery__arrow + .gallery__arrow {
+    border-left: 0;
+  }
+
+  .gallery__arrow:hover {
+    color: var(--on-hull);
+    background: var(--ink);
+  }
+
+  .gallery__arrow:focus-visible {
+    position: relative;
+    z-index: 1;
+  }
+
+  /* Thumbnail: pelat persegi yang dilas berderet; yang aktif diberi rule biru tebal. */
+  .gallery__thumbs {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(4.75rem, 1fr));
+    gap: 0.5rem;
+    margin: 0.75rem 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .gallery__thumbs a {
+    position: relative;
+    display: block;
+    overflow: hidden;
+    aspect-ratio: 1;
+    border: var(--rule) solid var(--ink);
+    background: var(--paint-shade);
+    transition: border-color 220ms var(--ease-out);
+  }
+
+  .gallery__thumbs a::after {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    height: var(--rule-heavy);
+    background: var(--hull);
+    content: '';
+    transform: scaleY(0);
+    transform-origin: bottom;
+    transition: transform 220ms var(--ease-out);
+  }
+
+  .gallery__thumbs a[aria-current='true']::after {
+    transform: scaleY(1);
+  }
+
+  .gallery__thumbs a:hover {
+    border-color: var(--hull);
+  }
+
+  .gallery__thumbs img,
+  .gallery__thumb-blank {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .gallery__thumb-blank {
+    background: var(--ink);
+  }
+
+  .gallery__thumb-video {
+    position: absolute;
+    top: 0;
+    left: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.3rem 0.45rem;
+    color: var(--on-hull);
+    background: var(--ink);
+    font-size: var(--text-label);
+    font-stretch: var(--stretch-plate);
+    font-weight: 780;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
 </style>

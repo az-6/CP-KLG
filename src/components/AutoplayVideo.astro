@@ -1,0 +1,164 @@
+---
+import type { Locale } from '../i18n';
+import type { MediaVideoItem } from '../lib/media';
+
+interface Props {
+  video: MediaVideoItem;
+  locale: Locale;
+  /** Mengisi bingkai (cover) atau menampilkan utuh (contain). */
+  fit?: 'cover' | 'contain';
+  /** Bawaan: tanpa muat awal bila ada sampul, metadata bila tidak. */
+  preload?: 'none' | 'metadata';
+}
+
+const { video, locale, fit = 'contain', preload } = Astro.props;
+const label = locale === 'en'
+  ? { pause: 'Pause video', play: 'Play video' }
+  : { pause: 'Jeda video', play: 'Putar video' };
+---
+
+<!--
+  Tanpa JavaScript video tampil dengan kontrol bawaan dan tidak diputar sendiri.
+  Dengan JavaScript: diputar otomatis tanpa suara hanya saat terlihat, kecuali
+  pengunjung meminta gerak dikurangi atau memakai mode hemat data.
+-->
+<div class:list={['autoplay-video', `autoplay-video--${fit}`]} data-autoplay-video data-label-play={label.play} data-label-pause={label.pause}>
+  <video
+    controls
+    muted
+    loop
+    playsinline
+    preload={preload ?? (video.poster ? 'none' : 'metadata')}
+    poster={video.poster?.src}
+    width={video.poster?.width}
+    height={video.poster?.height}
+    aria-label={video.title}
+  >
+    <source src={video.src} type={video.mimeType} />
+  </video>
+  <button type="button" class="autoplay-video__toggle" data-video-toggle aria-label={label.play} hidden>
+    <svg class="autoplay-video__icon-play" aria-hidden="true" viewBox="0 0 20 20" width="18" height="18">
+      <path d="M6 4l10 6-10 6z" fill="currentColor" />
+    </svg>
+    <svg class="autoplay-video__icon-pause" aria-hidden="true" viewBox="0 0 20 20" width="18" height="18">
+      <path d="M5 4h3.5v12H5zM11.5 4H15v12h-3.5z" fill="currentColor" />
+    </svg>
+  </button>
+</div>
+
+<script>
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const saveData = Boolean((navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData);
+
+  document.querySelectorAll<HTMLElement>('[data-autoplay-video]').forEach((wrapper) => {
+    const video = wrapper.querySelector('video');
+    const toggle = wrapper.querySelector<HTMLButtonElement>('[data-video-toggle]');
+    if (!video || !toggle) return;
+
+    // Pengunjung yang menekan jeda tidak diputar ulang otomatis saat menggulir kembali.
+    let userPaused = false;
+    const allowAutoplay = () => !reducedMotion.matches && !saveData && !userPaused;
+
+    video.controls = false;
+    toggle.hidden = false;
+
+    const sync = () => {
+      const playing = !video.paused;
+      wrapper.dataset.playing = String(playing);
+      toggle.setAttribute('aria-label', playing ? wrapper.dataset.labelPause! : wrapper.dataset.labelPlay!);
+    };
+
+    const play = () => {
+      video.play().catch(() => {
+        // Peramban menolak autoplay: tampilkan tombol putar saja.
+        sync();
+      });
+    };
+
+    toggle.addEventListener('click', () => {
+      if (video.paused) {
+        userPaused = false;
+        play();
+      } else {
+        userPaused = true;
+        video.pause();
+      }
+    });
+
+    video.addEventListener('play', sync);
+    video.addEventListener('pause', sync);
+    sync();
+
+    new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting && entry.intersectionRatio >= 0.5) {
+          if (allowAutoplay()) play();
+        } else if (!video.paused) {
+          video.pause();
+        }
+      },
+      { threshold: [0, 0.5] },
+    ).observe(wrapper);
+  });
+</script>
+
+<style>
+  .autoplay-video {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    background: var(--ink);
+  }
+
+  .autoplay-video video {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+
+  /* Video utuh di galeri duduk di dek abu-abu yang sama dengan foto. */
+  .autoplay-video--contain {
+    background: transparent;
+  }
+
+  .autoplay-video--cover video {
+    object-fit: cover;
+  }
+
+  /* Pelat persegi di pojok kiri bawah; sama dengan tombol pelat lain di situs. */
+  .autoplay-video__toggle {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    display: grid;
+    width: 3rem;
+    height: 3rem;
+    border: 0;
+    border-top: var(--rule) solid var(--ink);
+    border-right: var(--rule) solid var(--ink);
+    color: var(--ink);
+    background: var(--paint);
+    cursor: pointer;
+    place-items: center;
+    transition: background-color 220ms var(--ease-out), color 220ms var(--ease-out);
+  }
+
+  .autoplay-video__toggle[hidden] {
+    display: none;
+  }
+
+  .autoplay-video__toggle:hover {
+    color: var(--on-hull);
+    background: var(--ink);
+  }
+
+  .autoplay-video__icon-pause,
+  .autoplay-video[data-playing='true'] .autoplay-video__icon-play {
+    display: none;
+  }
+
+  .autoplay-video[data-playing='true'] .autoplay-video__icon-pause {
+    display: block;
+  }
+</style>

@@ -5,11 +5,16 @@ import { extname, join, resolve, sep } from 'node:path';
 const host = '127.0.0.1';
 const port = 4321;
 const root = resolve('dist');
+// Berkas uji (mis. klip video fixture) dilayani di /__fixtures/ tanpa ikut ke dist.
+const fixturesRoot = resolve('tests/fixtures');
+const fixturesPrefix = '/__fixtures/';
 const mimeTypes = {
   '.css': 'text/css; charset=utf-8',
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
   '.json': 'application/json; charset=utf-8',
+  '.mp4': 'video/mp4',
+  '.webm': 'video/webm',
   '.png': 'image/png',
   '.svg': 'image/svg+xml',
   '.txt': 'text/plain; charset=utf-8',
@@ -27,8 +32,10 @@ const isFile = async (path) => {
 
 createServer(async (request, response) => {
   const pathname = decodeURIComponent(new URL(request.url ?? '/', `http://${host}:${port}`).pathname);
-  const requested = resolve(root, `.${pathname}`);
-  if (requested !== root && !requested.startsWith(`${root}${sep}`)) {
+  const isFixture = pathname.startsWith(fixturesPrefix);
+  const base = isFixture ? fixturesRoot : root;
+  const requested = resolve(base, `.${isFixture ? pathname.slice(fixturesPrefix.length - 1) : pathname}`);
+  if (requested !== base && !requested.startsWith(`${base}${sep}`)) {
     response.writeHead(400).end('Bad request');
     return;
   }

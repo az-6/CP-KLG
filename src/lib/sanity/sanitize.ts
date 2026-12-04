@@ -1,5 +1,7 @@
 import type {
   CredentialDocument,
+  HomeHeroDocument,
+  SanityVideo,
   NewsDocument,
   OperationalMediaDocument,
   PartnerDocument,
@@ -24,9 +26,22 @@ const cleanSeo = (seo?: SeoFields): SeoFields | undefined =>
 const cleanBody = (body?: PortableBody): PortableBody | undefined =>
   body?.filter((block) => !(block._type === 'imageWithAlt' || block._type === 'image') || hasImageAsset(block as SanityImage));
 
+/** Video tanpa file (URL kosong) dibuang; sampul tanpa berkas juga dilepas. */
+export const sanitizeVideos = (videos?: SanityVideo[] | null): SanityVideo[] =>
+  (videos ?? [])
+    .filter((video): video is SanityVideo & { url: string } => Boolean(video?.url))
+    .map((video) => ({ ...video, poster: hasImageAsset(video.poster as SanityImage) ? video.poster : undefined }));
+
+export const sanitizeHomeHero = (hero?: Partial<HomeHeroDocument> | null): HomeHeroDocument => ({
+  slides: (hero?.slides ?? []).filter(hasImageAsset),
+  video: sanitizeVideos(hero?.video ? [hero.video] : [])[0] ?? null,
+  videoPortrait: sanitizeVideos(hero?.videoPortrait ? [hero.videoPortrait] : [])[0] ?? null,
+});
+
 export const sanitizeProduct = (product: ProductDocument): ProductDocument => ({
   ...product,
   images: (product.images ?? []).filter(hasImageAsset),
+  videos: sanitizeVideos(product.videos),
   description: cleanBody(product.description) ?? [],
   seo: cleanSeo(product.seo),
   en: product.en ? { ...product.en, description: cleanBody(product.en.description), seo: cleanSeo(product.en.seo) } : product.en,

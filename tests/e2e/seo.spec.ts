@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { newsEnabled } from './news-paths';
 
 test('homepage has canonical and social metadata', async ({ page }) => {
   await page.goto('/');
@@ -15,6 +16,7 @@ test('crawler endpoints are generated', async ({ request }) => {
 });
 
 test('published news URL appears in generated sitemap', async ({ request }) => {
+  test.skip(!newsEnabled, 'Berita dimatikan');
   const response = await request.get('/sitemap-0.xml');
   expect(response.ok()).toBe(true);
   expect(await response.text()).toContain('/berita/test-berita');

@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { newsEnabled, withNews } from './news-paths';
 
 for (const [path, heading, counterpart] of [
   ['/en/', 'Consistent Quality Fish Supply', '/'],
@@ -7,8 +8,7 @@ for (const [path, heading, counterpart] of [
   ['/en/contact', "Let's Discuss Your Supply Needs", '/hubungi-kami'],
   ['/en/products', 'Products for B2B Supply', '/produk'],
   ['/en/products/tuna', 'Tuna', '/produk/tuna'],
-  ['/en/news', 'News', '/berita'],
-  ['/en/news/test-berita', 'Test News', '/berita/test-berita'],
+  ...(newsEnabled ? [['/en/news', 'News', '/berita'], ['/en/news/test-berita', 'Test News', '/berita/test-berita']] as const : []),
 ] as const) {
   test(`${path} is English and paired with ${counterpart}`, async ({ page }) => {
     await page.goto(path);
@@ -23,7 +23,8 @@ test('English navigation stays in English for products and news', async ({ page 
   await page.goto('/en/');
   const nav = page.getByRole('navigation', { name: 'Main navigation' });
   await expect(nav.getByRole('link', { name: 'Products' })).toHaveAttribute('href', '/en/products');
-  await expect(nav.getByRole('link', { name: 'News' })).toHaveAttribute('href', '/en/news');
+  if (newsEnabled) await expect(nav.getByRole('link', { name: 'News' })).toHaveAttribute('href', '/en/news');
+  else await expect(nav.getByRole('link', { name: 'News' })).toHaveCount(0);
 
   await nav.getByRole('link', { name: 'Products' }).click();
   await expect(page).toHaveURL(/\/en\/products$/);
@@ -51,6 +52,7 @@ test('English pages fall back to Indonesian content that has no translation yet'
 });
 
 test('English news article is translated and links back to English news', async ({ page }) => {
+  test.skip(!newsEnabled, 'Berita dimatikan');
   await page.goto('/en/news/test-berita');
   await expect(page.getByText('Test article body for checking the website layout.')).toBeVisible();
   await expect(page.getByAltText('Test photo inside the article')).toHaveCount(1);
@@ -82,7 +84,7 @@ test('locations map lists the company address and the five branches', async ({ p
 });
 
 for (const viewport of [{ width: 360, height: 800 }, { width: 1440, height: 1000 }]) {
-  for (const path of ['/en/', '/en/quality-process', '/en/about', '/en/contact', '/en/products', '/en/products/tuna', '/en/news', '/en/news/test-berita']) {
+  for (const path of withNews(['/en/', '/en/quality-process', '/en/about', '/en/contact', '/en/products', '/en/products/tuna', '/en/news', '/en/news/test-berita'])) {
     test(`${path} does not overflow at ${viewport.width}px`, async ({ page }) => {
       await page.setViewportSize(viewport);
       await page.goto(path);
