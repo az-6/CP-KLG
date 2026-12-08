@@ -1,26 +1,43 @@
 ---
 import type { OperationalMediaDocument } from '../types/sanity';
+import { isSanityFixtureMode } from '../lib/sanity/config';
+import { getSanityImageSet } from '../lib/sanity/image';
 import SanityImage from './SanityImage.astro';
 
 interface Props { items: OperationalMediaDocument[]; label: string }
 const { items, label } = Astro.props;
+const fixtureMode = isSanityFixtureMode(import.meta.env, process.env);
 ---
 
 <section class="media-gallery" aria-label={label}>
   <div class="media-gallery__grid">
-    {items.map((item) => (
-      <figure>
-        <SanityImage image={item.image} width={720} height={480} widths={[480, 720]} sizes="(max-width: 720px) 100vw, 50vw" />
-        {item.image.caption && <figcaption>{item.image.caption}</figcaption>}
-      </figure>
-    ))}
+    {items.map(({ video, image }) => {
+      const cover = video?.poster ?? image;
+      const poster = video?.url && cover ? (fixtureMode ? '/social-card.svg' : getSanityImageSet(cover, [720]).src) : undefined;
+      const caption = video?.url ? (video.caption || video.title) : image?.caption;
+
+      return (
+        <figure>
+          {video?.url ? (
+            <video aria-label={video.title} poster={poster} controls muted playsinline preload="none">
+              <source src={video.url} type={video.mimeType} />
+            </video>
+          ) : image && (
+            <SanityImage {image} width={720} height={480} widths={[480, 720]} sizes="(max-width: 720px) 100vw, 50vw" />
+          )}
+          {caption && <figcaption>{caption}</figcaption>}
+        </figure>
+      );
+    })}
   </div>
 </section>
 
 <style>
   .media-gallery__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(1rem, 2vw, 1.5rem); }
-  .media-gallery figure { margin: 0; border: var(--rule) solid var(--ink); background: var(--paint); }
+  .media-gallery__grid:has(> :only-child) { grid-template-columns: minmax(0, 44rem); }
+  .media-gallery figure { margin: 0; border: var(--rule) solid var(--line); border-radius: var(--radius-card); overflow: hidden; background: var(--surface, var(--paint)); }
   .media-gallery :global(img) { display: block; width: 100%; aspect-ratio: 3 / 2; object-fit: cover; }
-  .media-gallery figcaption { padding: 0.7rem 0.85rem; border-top: var(--rule) solid var(--ink); color: var(--ink-soft); font-size: var(--text-small); }
+  .media-gallery video { display: block; width: 100%; aspect-ratio: 3 / 2; object-fit: contain; background: var(--keel); }
+  .media-gallery figcaption { padding: 0.7rem 0.85rem; border-top: var(--rule) solid var(--line); color: var(--ink); font-size: var(--text-small); }
   @media (max-width: 620px) { .media-gallery__grid { grid-template-columns: 1fr; } }
 </style>

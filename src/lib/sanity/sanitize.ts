@@ -41,6 +41,7 @@ export const sanitizeHomeHero = (hero?: Partial<HomeHeroDocument> | null): HomeH
 export const sanitizeProduct = (product: ProductDocument): ProductDocument => ({
   ...product,
   images: (product.images ?? []).filter(hasImageAsset),
+  showcaseImage: hasImageAsset(product.showcaseImage) ? product.showcaseImage : undefined,
   videos: sanitizeVideos(product.videos),
   description: cleanBody(product.description) ?? [],
   seo: cleanSeo(product.seo),
@@ -59,6 +60,10 @@ export const sanitizeNews = (articles: NewsDocument[]): NewsDocument[] =>
     }));
 
 export const sanitizePartners = (partners: PartnerDocument[]) => partners.filter((partner) => hasImageAsset(partner.logo));
-export const sanitizeMedia = (items: OperationalMediaDocument[]) => items.filter((item) => hasImageAsset(item.image));
+export const sanitizeMedia = (items: OperationalMediaDocument[]) => items.flatMap((item) => {
+  const image = hasImageAsset(item.image) ? item.image : undefined;
+  const [video] = sanitizeVideos(item.video ? [item.video] : []);
+  return image || video ? [{ ...item, image, video }] : [];
+});
 export const sanitizeCredentials = (credentials: CredentialDocument[]) =>
   credentials.filter((credential) => hasImageAsset(credential.previewImage));

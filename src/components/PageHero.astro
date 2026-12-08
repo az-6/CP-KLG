@@ -13,7 +13,7 @@ const { locale, title, description, port = true } = Astro.props;
 const t = ui[locale];
 ---
 
-<section class="page-hero hull hull--seams">
+<section class="page-hero">
   <div class="container page-hero__inner">
     <h1>{title}</h1>
     {port && <p class="port-line"><span>{t.port}</span><span>{t.since}</span></p>}
@@ -23,18 +23,24 @@ const t = ui[locale];
 </section>
 
 <style>
+  .page-hero {
+    border-bottom: 1px solid var(--line);
+    background: linear-gradient(110deg, var(--paint), #dcecf9);
+  }
+
   .page-hero__inner {
     padding-block: clamp(3.5rem, 8vw, 6.5rem) clamp(3rem, 6vw, 5rem);
   }
 
   .page-hero h1 {
     max-width: 22ch;
-    font-size: var(--text-title);
+    font-size: clamp(2.25rem, 5.2vw, 4.6rem);
   }
 
   .page-hero__lede {
     max-width: 44rem;
     margin-bottom: 0;
+    color: var(--ink-soft);
     font-size: var(--text-lead);
   }
 </style>

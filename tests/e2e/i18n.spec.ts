@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { newsEnabled, withNews } from './news-paths';
 
 for (const [path, heading, counterpart] of [
-  ['/en/', 'Consistent Quality Fish Supply', '/'],
+  ['/en/', 'Consistent quality, your specification.', '/'],
   ['/en/quality-process', 'Quality and Process', '/mutu-proses'],
   ['/en/about', 'About PT Katalis Lintas Global', '/tentang-kami'],
   ['/en/contact', "Let's Discuss Your Supply Needs", '/hubungi-kami'],

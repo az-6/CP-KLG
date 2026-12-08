@@ -21,8 +21,19 @@ export function buildWhatsAppUrl(number: string, message: string): string {
 }
 
 export function getMeetingHref(number: string, productName?: string, locale: Locale = 'id'): string {
+  return getContactHref(number, buildMeetingMessage({ productName }, locale), locale);
+}
+
+export function getProductInquiryHref(number: string, productName: string, locale: Locale): string {
+  const message = locale === 'en'
+    ? `Hello PT Katalis Lintas Global, I would like to ask about pricing and shipping for the product ${productName}.\nVolume: [amount]\nDelivery destination: [city/region]`
+    : `Halo PT Katalis Lintas Global, saya ingin menanyakan harga dan pengiriman untuk produk ${productName}.\nVolume: [jumlah]\nTujuan pengiriman: [kota/wilayah]`;
+  return getContactHref(number, message, locale);
+}
+
+function getContactHref(number: string, message: string, locale: Locale): string {
   if (!phonePattern.test(number)) return locale === 'en' ? '/en/contact#contact' : '/hubungi-kami#kontak';
-  return buildWhatsAppUrl(number, buildMeetingMessage({ productName }, locale));
+  return buildWhatsAppUrl(number, message);
 }
 
 export const isWhatsAppHref = (href: string) => href.startsWith('https://wa.me/');

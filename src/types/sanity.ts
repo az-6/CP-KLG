@@ -60,6 +60,7 @@ export interface ProductDocument {
   excerpt: string;
   description: PortableBody;
   images: SanityImage[];
+  showcaseImage?: SanityImage;
   videos?: SanityVideo[];
   sizes?: string[];
   forms?: string[];
@@ -110,7 +111,8 @@ export type DocumentationType = 'process' | 'facility' | 'team' | 'fleet' | 'act
 export interface OperationalMediaDocument {
   _id: string;
   title: string;
-  image: SanityImage;
+  image?: SanityImage;
+  video?: SanityVideo;
   documentationType: DocumentationType;
   order: number;
   isActive: boolean;

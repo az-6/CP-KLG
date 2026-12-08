@@ -82,6 +82,7 @@ export function localizeProduct(
     excerpt: filled(en?.excerpt) ?? product.excerpt,
     description: localizeBody(filledBody(en?.description) ?? product.description, locale),
     images: product.images.map((image) => localizeImage(image, locale)),
+    showcaseImage: localizeImage(product.showcaseImage, locale),
     videos: product.videos?.map((video) => localizeVideo(video, locale)),
     sizes: filledList(en?.sizes) ?? product.sizes,
     forms: filledList(en?.forms) ?? product.forms,
@@ -127,7 +128,7 @@ export function localizeCredential(credential: CredentialDocument, locale: Local
 
 export function localizeMedia(item: OperationalMediaDocument, locale: Locale): OperationalMediaDocument {
   if (locale === 'id') return item;
-  return { ...item, image: localizeImage(item.image, locale) };
+  return { ...item, image: localizeImage(item.image, locale), video: item.video ? localizeVideo(item.video, locale) : undefined };
 }
 
 export function localizePartner(partner: PartnerDocument, locale: Locale): PartnerDocument {

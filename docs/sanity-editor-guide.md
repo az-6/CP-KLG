@@ -71,6 +71,8 @@ Menu Berita saat ini disembunyikan dan halaman berita tidak tampil di website (k
 
 - **Mitra Kerja:** unggah logo resmi dan isi nama serta urutannya. Logo tampil sebagai gambar dan tidak dapat diklik.
 - **Dokumentasi Operasional:** pilih tipe yang tepat—process, facility, team, fleet, atau activity—karena tipe menentukan halaman tempat foto muncul.
+- Isi **Foto** atau **Video dokumentasi**. Bila keduanya diisi dalam satu entri, foto menjadi sampul video. Buat entri terpisah untuk menampilkan keduanya. Pilih **Proses** untuk pemeriksaan mutu, pengemasan, atau pengiriman dan **Fasilitas** untuk penyimpanan dingin. Beranda dan halaman produk menampilkan hingga dua entri sebagai pratinjau. Halaman **Mutu & Proses** menampilkan seluruh dokumentasi proses dan fasilitas yang aktif. Gunakan klip aksi tanpa narasi dan jelaskan aksinya di kolom **Keterangan**. Video diputar oleh pengunjung.
+- Untuk mengganti gambar produk yang muncul di beranda, buka **Produk → Potongan foto untuk beranda**. Unggah PNG atau WebP transparan berisi satu loin utuh, dengan bentuk, warna, dan kemasan asli. Isi teks alternatifnya. Foto produk di galeri dikelola lewat **Foto produk**.
 - **Fakta Perusahaan:** pilih penempatan Beranda atau Tentang Kami. Jangan memasukkan angka atau klaim yang belum disahkan.
 - **Legalitas & Sertifikasi:** unggah hanya gambar pratinjau publik. Jangan mengunggah PDF, tanda tangan, kontrak, atau dokumen internal.
 

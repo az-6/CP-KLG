@@ -2,16 +2,35 @@ import { expect, test } from '@playwright/test';
 import { features } from '../../src/config/features';
 import { newsEnabled } from './news-paths';
 
-test.describe('home hero', () => {
-  // Hero beranda teks saja selama features.heroVideo dan features.heroPhotos mati.
-  test.skip(features.heroVideo || features.heroPhotos, 'Media hero menyala');
+test.describe('home product orbit', () => {
+  test.skip(features.heroVideo || features.heroPhotos, 'Legacy hero media enabled');
 
-  test('is text only: title, port line, and actions, with no photo or video', async ({ page }) => {
+  test('shows real product photos and allows visitors to pause the orbit', async ({ page }) => {
     await page.goto('/');
-    await expect(page.locator('.hero__media')).toHaveCount(0);
-    await expect(page.locator('.hero-video')).toHaveCount(0);
-    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-    await expect(page.locator('.hero .port-line')).toBeVisible();
+    const orbit = page.locator('[data-product-orbit]');
+    const photos = orbit.locator('img');
+    await expect(photos).toHaveCount(1);
+    await expect(photos.first()).toBeInViewport();
+    expect(await photos.evaluateAll((images) => images.every((image) => image.getAttribute('src') !== '/social-card.svg'))).toBe(true);
+    const pause = orbit.getByRole('button', { name: 'Jeda rotasi produk' });
+    await expect(pause).toBeVisible();
+    await expect(photos.first().locator('..')).toHaveCSS('animation-play-state', 'running');
+    await pause.click();
+    await expect(photos.first().locator('..')).toHaveCSS('animation-play-state', 'paused');
+    await expect(orbit.getByRole('button', { name: 'Putar produk' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Lihat Produk', exact: true })).toHaveAttribute('href', '/produk');
+
+    await page.evaluate(() => window.scrollTo({ top: 220, behavior: 'instant' }));
+    await expect(orbit.locator('[data-orbit-stage]')).not.toHaveCSS('transform', 'none');
+  });
+
+  test('shows product links without rotation for visitors who prefer reduced motion', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/en/');
+    const orbit = page.locator('[data-product-orbit]');
+    await expect(orbit.locator('a').first()).toHaveCSS('animation-name', 'none');
+    await expect(orbit.locator('a').first()).toHaveAttribute('href', '/en/products/tuna');
+    await expect(orbit.getByRole('button')).toHaveCount(0);
   });
 
   test('keeps the title and meeting button in the first viewport on a phone', async ({ page }) => {
@@ -19,6 +38,7 @@ test.describe('home hero', () => {
     await page.goto('/');
     await expect(page.getByRole('heading', { level: 1 })).toBeInViewport();
     await expect(page.locator('[data-whatsapp-source="hero"]')).toBeInViewport({ ratio: 1 });
+    await expect(page.locator('[data-product-orbit] img').first()).toBeInViewport({ ratio: 0.5 });
   });
 });
 

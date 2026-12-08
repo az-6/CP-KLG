@@ -38,6 +38,7 @@ export const PRODUCT_CATALOG_QUERY = groq`{
     excerpt,
     description,
     images,
+    showcaseImage,
     "videos": videos[]{ ${VIDEO_PROJECTION} },
     sizes,
     forms,

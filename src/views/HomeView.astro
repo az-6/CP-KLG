@@ -4,10 +4,12 @@ import CompanyFacts from '../components/CompanyFacts.astro';
 import CtaBand from '../components/CtaBand.astro';
 import Hero from '../components/Hero.astro';
 import LocationsMap from '../components/LocationsMap.astro';
+import MediaGallery from '../components/MediaGallery.astro';
 import NewsCard from '../components/NewsCard.astro';
 import PartnerGrid from '../components/PartnerGrid.astro';
 import ProcessTimeline from '../components/ProcessTimeline.astro';
 import ProductRail from '../components/ProductRail.astro';
+import ProductShowcase from '../components/ProductShowcase.astro';
 import ProofLedger from '../components/ProofLedger.astro';
 import SectionHeading from '../components/SectionHeading.astro';
 import CompanyPlate from '../components/CompanyPlate.astro';
@@ -15,7 +17,7 @@ import { features } from '../config/features';
 import { companyCopy, meetingHrefFor, routes, type Locale } from '../i18n';
 import { heroMedia, heroVideo, type HeroVideo } from '../lib/media';
 import { hasItems } from '../lib/optional-sections';
-import { getHomeFacts } from '../lib/sanity/evidence-repository';
+import { getHomeEvidence } from '../lib/sanity/evidence-repository';
 import { getHomeHero } from '../lib/sanity/home-hero-repository';
 import { getActivePartners, getLatestNews } from '../lib/sanity/news-partner-repository';
 import { getProductCatalog } from '../lib/sanity/product-repository';
@@ -32,24 +34,22 @@ const copy = companyCopy[locale];
 const meetingHref = meetingHrefFor(locale);
 const isId = locale === 'id';
 
-const [{ products }, latestNews, partners, homeFacts, homeHero] = await Promise.all([
+const [{ products }, latestNews, partners, { homeFacts, processMedia }, homeHero] = await Promise.all([
   getProductCatalog(locale),
   features.news ? getLatestNews(3, locale) : Promise.resolve([]),
   getActivePartners(locale),
-  getHomeFacts(locale),
-  getHomeHero(locale),
+  getHomeEvidence(locale),
+  features.heroVideo || features.heroPhotos ? getHomeHero(locale) : Promise.resolve(null),
 ]);
-// Video hero dimatikan dulu lewat features.heroVideo; halaman uji tetap bisa memaksanya.
-const heroClip = heroVideoOverride ?? (features.heroVideo ? heroVideo(homeHero) : null);
-// Panel foto juga dimatikan dulu (features.heroPhotos): hero teks saja.
-const heroItems = heroClip || !features.heroPhotos ? [] : heroMedia(homeHero, products, locale);
+const heroClip = heroVideoOverride ?? (features.heroVideo && homeHero ? heroVideo(homeHero) : null);
+const heroItems = !heroClip && features.heroPhotos && homeHero ? heroMedia(homeHero, products, locale) : [];
 const featuredProducts = products.slice(0, 12);
 
 const text = isId
   ? {
       partners: 'Mitra Kerja',
       partnersDescription: 'Perusahaan yang bekerja sama dengan PT Katalis Lintas Global.',
-      products: 'Produk untuk Kebutuhan Bisnis Anda',
+      products: 'Produk Kami',
       productsDescription: 'Produk aktif kami. Buka detailnya untuk membahas kebutuhan pasokan Anda.',
       productsLink: 'Lihat Semua Produk',
       proofs: 'Kepercayaan Dibangun dari Bukti',
@@ -57,6 +57,7 @@ const text = isId
       process: 'Mutu dari Penerimaan hingga Pengiriman',
       processDescription: 'Lima tahap yang menjaga konsistensi produk dari penerimaan sampai distribusi.',
       processLink: 'Pelajari Mutu & Proses',
+      processMedia: 'Foto dan video proses penanganan',
       spec: 'Spesifikasi Mengikuti Kebutuhan Buyer',
       specText:
         'Setiap distributor punya kebutuhan yang berbeda. Pertemuan awal dipakai untuk menyelaraskan lima hal berikut sebelum pembahasan berlanjut.',
@@ -80,7 +81,7 @@ const text = isId
   : {
       partners: 'Partners',
       partnersDescription: 'Companies that work with PT Katalis Lintas Global.',
-      products: 'Products for Your Business',
+      products: 'Our Products',
       productsDescription: 'Our active products. Open the details to discuss your supply needs.',
       productsLink: 'See All Products',
       proofs: 'Trust Built on Evidence',
@@ -88,6 +89,7 @@ const text = isId
       process: 'Quality from Receiving to Dispatch',
       processDescription: 'Five stages that keep the product consistent from receiving to distribution.',
       processLink: 'Read Quality & Process',
+      processMedia: 'Photos and videos of product handling',
       spec: 'Specifications Follow the Buyer',
       specText:
         'Every distributor needs something different. The first meeting is used to agree on these five points before anything else.',
@@ -110,14 +112,34 @@ const text = isId
     };
 ---
 
-<Hero
-  locale={locale}
-  title={copy.heroTitle}
-  description={copy.heroDescription}
-  primaryHref={meetingHref}
-  media={heroItems}
-  video={heroClip}
-/>
+{heroClip || heroItems.length > 0 ? (
+  <Hero {locale} title={copy.heroTitle} description={copy.heroDescription} primaryHref={meetingHref} media={heroItems} video={heroClip} />
+) : (
+  <ProductShowcase {locale} products={featuredProducts} {meetingHref} />
+)}
+
+<section class="section home-catalog">
+  <div class="container products-split">
+    <div class="products-split__intro">
+      <SectionHeading title={text.products} description={text.productsDescription} />
+      <ButtonLink href={routes.products[locale]} label={text.productsLink} variant="text" />
+    </div>
+    <ProductRail products={featuredProducts} locale={locale} id="home-products" />
+  </div>
+</section>
+
+<section class="section hull home-process">
+  <div class="container">
+    <SectionHeading title={text.process} description={text.processDescription} align="split" />
+    {hasItems(processMedia) && <MediaGallery items={processMedia.slice(0, 2)} label={text.processMedia} />}
+    <div class="home-process__timeline">
+      <ProcessTimeline steps={copy.process} compact />
+      <div class="section-link">
+        <ButtonLink href={routes.quality[locale]} label={text.processLink} variant="text" />
+      </div>
+    </div>
+  </div>
+</section>
 
 {hasItems(homeFacts) && (
   <section class="facts-strip">
@@ -134,30 +156,10 @@ const text = isId
   </section>
 )}
 
-<section class="section">
-  <div class="container products-split">
-    <div class="products-split__intro">
-      <SectionHeading title={text.products} description={text.productsDescription} />
-      <ButtonLink href={routes.products[locale]} label={text.productsLink} variant="text" />
-    </div>
-    <ProductRail products={featuredProducts} locale={locale} id="home-products" />
-  </div>
-</section>
-
 <section class="section section--shade">
   <div class="container">
     <SectionHeading title={text.proofs} description={text.proofsDescription} align="split" />
     <ProofLedger proofs={copy.proofs} locale={locale} />
-  </div>
-</section>
-
-<section class="section hull">
-  <div class="container">
-    <SectionHeading title={text.process} description={text.processDescription} align="split" />
-    <ProcessTimeline steps={copy.process} compact />
-    <div class="section-link">
-      <ButtonLink href={routes.quality[locale]} label={text.processLink} variant="text" />
-    </div>
   </div>
 </section>
 
@@ -212,6 +214,19 @@ const text = isId
 <CtaBand locale={locale} title={text.cta} description={text.ctaText} analyticsSource="home-final" />
 
 <style>
+  .home-catalog {
+    padding-block-start: clamp(2.35rem, 5vw, 5rem);
+    background: linear-gradient(155deg, #d9edfa, var(--paint) 52%);
+  }
+
+  .home-process {
+    background: var(--keel);
+  }
+
+  .home-process :global(.media-gallery) + .home-process__timeline {
+    margin-block-start: clamp(1.5rem, 4vw, 3rem);
+  }
+
   .facts-strip {
     padding-block: 2.5rem 0;
   }
@@ -252,8 +267,9 @@ const text = isId
   /* Lembar spesifikasi: kolom yang diisi bersama buyer di pertemuan. */
   .spec-sheet {
     margin: 0;
-    border: var(--rule-heavy) solid var(--ink);
-    background: var(--paint);
+    border: var(--rule) solid var(--line);
+    border-radius: var(--radius-card);
+    background: var(--surface);
   }
 
   .spec-sheet > div {
@@ -264,21 +280,17 @@ const text = isId
   }
 
   .spec-sheet > div + div {
-    border-top: var(--rule) solid var(--ink);
+    border-top: var(--rule) solid var(--line);
   }
 
   .spec-sheet dt {
-    font-size: var(--text-label);
     font-stretch: var(--stretch-hull);
     font-weight: 800;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
+    font-size: var(--text-small);
   }
 
   .spec-sheet dd {
     margin: 0;
-    padding-bottom: 0.35rem;
-    border-bottom: 2px dashed var(--ink-soft);
     color: var(--ink-soft);
     font-size: var(--text-small);
   }

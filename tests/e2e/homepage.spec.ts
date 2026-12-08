@@ -6,7 +6,7 @@ test('homepage presents the trust-led narrative', async ({ page }) => {
   await expect(page.locator('main h1')).toHaveCount(1);
   const headings = await page.locator('main h2').allTextContents();
   expect(headings).toEqual(expect.arrayContaining([
-    'Produk untuk Kebutuhan Bisnis Anda',
+    'Produk Kami',
     'Kepercayaan Dibangun dari Bukti',
     'Mutu dari Penerimaan hingga Pengiriman',
     'Spesifikasi Mengikuti Kebutuhan Buyer',

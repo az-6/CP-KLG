@@ -1,33 +1,29 @@
-/*
- * Lambung Muara Baru: halaman dibaca seperti sisi lambung kapal ikan baja,
- * dari anjungan (header putih) sampai lunas (footer merah antifouling).
- */
-
 :root {
-  /* Cat */
-  --paint: #f3f6f8;
-  --paint-shade: #e3eaef;
-  --hull: #0b6aa8;
-  --hull-deep: #08497a;
-  --logo-blue: #0582c6;
-  --ink: #1a2633;
-  --ink-soft: #3f4d5a;
-  /* Lunas (footer dan tanda Muara Baru): biru tua, menggantikan merah oksida. */
-  --keel: #0a3358;
+  --paint: #f5f9fd;
+  --paint-shade: #eaf2f9;
+  --surface: #ffffff;
+  --line: #cbdae8;
+  --hull: #125e96;
+  --hull-deep: #0b3f68;
+  --logo-blue: #0875bb;
+  --ink: #0b253d;
+  --ink-soft: #435c71;
+  --keel: #071b2f;
   --on-hull: #ffffff;
   --on-hull-soft: #e1eef8;
   --seam: rgba(255, 255, 255, 0.13);
   --seam-dark: rgba(26, 38, 51, 0.12);
 
-  /* Garis dan pelat */
-  --rule: 3px;
-  --rule-heavy: 6px;
+  --rule: 1px;
+  --rule-heavy: 2px;
+  --radius-card: 1rem;
+  --radius-control: 0.65rem;
 
   /* Huruf */
   --font: 'Archivo Variable', 'Archivo', system-ui, sans-serif;
-  --stretch-hull: 125%;
-  --stretch-plate: 112%;
-  --stretch-draft: 62%;
+  --stretch-hull: normal;
+  --stretch-plate: normal;
+  --stretch-draft: normal;
 
   /* Skala huruf per peran. Ubah di sini, bukan di komponen. */
   --text-display: clamp(2rem, 4.6vw, 4.5rem);
@@ -135,26 +131,24 @@ h3 {
   text-wrap: balance;
 }
 
-/* Huruf lambung: lebar, tebal, kapital. Hanya untuk h1 dan h2. */
 h1,
 h2,
 .hull-type {
   font-stretch: var(--stretch-hull);
-  font-weight: 850;
-  letter-spacing: -0.012em;
-  text-transform: uppercase;
+  font-weight: 780;
+  letter-spacing: -0.032em;
 }
 
 h1 {
   margin-bottom: 1.5rem;
   font-size: var(--text-title);
-  line-height: 0.96;
+  line-height: 1.03;
 }
 
 h2 {
   margin-bottom: 1.25rem;
   font-size: var(--text-headline);
-  line-height: 1;
+  line-height: 1.08;
 }
 
 h3 {
@@ -194,17 +188,8 @@ p {
   background-color: var(--keel);
 }
 
-/*
- * Sambungan pelat hanya pada bidang lambung terbuka (hero, CTA). Jaraknya
- * seperenam lebar .container dan dimulai dari tepi kirinya, sehingga garis
- * sambungan jatuh pada kolom yang sama dengan isi halaman.
- */
 .hull--seams {
-  --seam-span: min(calc(100% - 2 * var(--gutter)), var(--container));
-  background-image: linear-gradient(90deg, var(--seam) 1px, transparent 1px);
-  background-position: calc((100% - var(--seam-span)) / 2) 0;
-  background-size: calc(var(--seam-span) / 6) 100%;
-  background-repeat: repeat-x;
+  background-image: linear-gradient(115deg, var(--keel), var(--hull-deep));
 }
 
 .hull h1,
@@ -342,8 +327,16 @@ p {
     grid-template-columns: 1fr;
   }
 
-  .hull--seams {
-    background-size: calc(var(--seam-span) / 3) 100%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 220ms;
   }
 }
 

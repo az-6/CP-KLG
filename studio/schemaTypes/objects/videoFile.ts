@@ -1,14 +1,13 @@
 import { defineField, defineType } from 'sanity';
 
 /**
- * Video pendek untuk produk dan hero beranda. Video diputar otomatis tanpa
- * suara di website, jadi file harus kecil agar ringan dibuka dari ponsel.
+ * Video pendek untuk produk, dokumentasi operasional, dan hero beranda.
  */
 export const videoFile = defineType({
   name: 'videoFile',
   title: 'Video',
   type: 'file',
-  description: 'Format MP4. Durasi maksimal sekitar 30 detik, ukuran idealnya di bawah 15 MB. Video diputar otomatis tanpa suara.',
+  description: 'Format MP4. Durasi maksimal sekitar 30 detik, ukuran idealnya di bawah 15 MB.',
   options: { accept: 'video/mp4,video/webm' },
   fields: [
     defineField({

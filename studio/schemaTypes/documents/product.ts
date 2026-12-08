@@ -22,6 +22,12 @@ export const product = defineType({
     defineField({ name: 'description', title: 'Deskripsi lengkap', type: 'portableContent', validation: (rule) => rule.required() }),
     defineField({ name: 'images', title: 'Foto produk', type: 'array', of: [defineArrayMember({ type: 'imageWithAlt' })], validation: (rule) => rule.required().min(1) }),
     defineField({
+      name: 'showcaseImage',
+      title: 'Potongan foto untuk beranda',
+      description: 'Opsional. Unggah PNG atau WebP transparan berisi satu produk utuh. Foto galeri di atas tetap dipakai pada halaman produk.',
+      type: 'imageWithAlt',
+    }),
+    defineField({
       name: 'videos',
       title: 'Video produk',
       description: 'Opsional. Video tampil setelah foto pertama di galeri produk dan diputar otomatis tanpa suara.',

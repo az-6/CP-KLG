@@ -11,9 +11,10 @@ import Analytics from '@vercel/analytics/astro';
     const element = (event.target as Element | null)?.closest<HTMLAnchorElement>('[data-whatsapp-source]');
     if (!element) return;
 
+    const source = element.dataset.whatsappSource ?? 'unknown';
     const detail = {
-      name: 'WhatsAppMeeting',
-      source: element.dataset.whatsappSource ?? 'unknown',
+      name: source === 'product-detail' ? 'WhatsAppProductInquiry' : 'WhatsAppMeeting',
+      source,
       product: element.dataset.productSlug ?? null,
     };
 

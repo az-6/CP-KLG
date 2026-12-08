@@ -2,7 +2,12 @@ import { expect, test } from '@playwright/test';
 
 test('evidence appears only on its intended page', async ({ page }) => {
   await page.goto('/mutu-proses');
-  await expect(page.getByRole('region', { name: 'Dokumentasi proses dan fasilitas' })).toBeVisible();
+  const gallery = page.getByRole('region', { name: 'Dokumentasi proses dan fasilitas' });
+  await expect(gallery).toBeVisible();
+  const clip = gallery.locator('video[aria-label="Klip pengujian proses"]');
+  await expect(clip).toHaveAttribute('preload', 'none');
+  await expect(clip).toHaveAttribute('controls', '');
+  expect(await clip.evaluate((video: HTMLVideoElement) => video.paused)).toBe(true);
   await expect(page.getByAltText('Test foto tim')).toHaveCount(0);
 
   await page.goto('/tentang-kami');

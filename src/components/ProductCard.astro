@@ -52,15 +52,17 @@ const photo = productPhotos(product, locale, [480, 720])[0];
     min-width: 0;
     height: 100%;
     grid-template-rows: auto 1fr;
-    border: var(--rule) solid var(--ink);
-    background: var(--paint);
+    border: var(--rule) solid var(--line);
+    border-radius: var(--radius-card);
+    background: var(--surface);
   }
 
   .product-card__media {
     position: relative;
     aspect-ratio: 4 / 3;
     overflow: hidden;
-    border-bottom: var(--rule) solid var(--ink);
+    border-radius: calc(var(--radius-card) - 1px) calc(var(--radius-card) - 1px) 0 0;
+    border-bottom: var(--rule) solid var(--line);
     background: var(--paint-shade);
   }
 
@@ -90,16 +92,15 @@ const photo = productPhotos(product, locale, [480, 720])[0];
 
   .product-card__category {
     position: absolute;
-    top: 0;
-    left: 0;
-    padding: 0.45rem 0.75rem;
+    top: 0.75rem;
+    left: 0.75rem;
+    padding: 0.3rem 0.65rem;
+    border-radius: 0.35rem;
     color: var(--on-hull);
     background: var(--ink);
     font-size: var(--text-label);
     font-stretch: var(--stretch-plate);
     font-weight: 760;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
   }
 
   .product-card__body {
@@ -114,9 +115,8 @@ const photo = productPhotos(product, locale, [480, 720])[0];
     margin-bottom: 0.6rem;
     font-size: var(--text-subhead);
     font-stretch: var(--stretch-hull);
-    font-weight: 850;
-    line-height: 1;
-    text-transform: uppercase;
+    font-weight: 760;
+    line-height: 1.15;
   }
 
   .product-card__body :global(.button-link) {

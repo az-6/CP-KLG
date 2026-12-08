@@ -15,7 +15,6 @@ const meetingHref = meetingHrefFor(locale);
 ---
 
 <footer class="footer">
-  <div class="footer__boot" aria-hidden="true"></div>
   <div class="footer__keel">
     <div class="container">
       <div class="footer__stern">
@@ -70,25 +69,15 @@ const meetingHref = meetingHrefFor(locale);
 </footer>
 
 <style>
-  .footer__boot {
-    height: 0.75rem;
-    border-top: var(--rule) solid var(--ink);
-    background: var(--paint);
-  }
-
   .footer__keel {
     padding-block: clamp(3.5rem, 7vw, 6rem) 2rem;
     color: var(--on-hull);
-    --seam-span: min(calc(100% - 2 * var(--gutter)), var(--container));
     background-color: var(--keel);
-    background-image: linear-gradient(90deg, rgba(255, 255, 255, 0.08) 1px, transparent 1px);
-    background-position: calc((100% - var(--seam-span)) / 2) 0;
-    background-size: calc(var(--seam-span) / 6) 100%;
   }
 
   .footer__stern {
     padding-bottom: clamp(2rem, 4vw, 3rem);
-    border-bottom: var(--rule) solid rgba(255, 255, 255, 0.55);
+    border-bottom: var(--rule) solid rgba(255, 255, 255, 0.26);
   }
 
   .footer__name {
@@ -96,10 +85,9 @@ const meetingHref = meetingHrefFor(locale);
     margin: 0 0 0.75rem;
     font-size: var(--text-stern);
     font-stretch: var(--stretch-hull);
-    font-weight: 880;
-    letter-spacing: -0.015em;
-    line-height: 0.92;
-    text-transform: uppercase;
+    font-weight: 750;
+    letter-spacing: -0.035em;
+    line-height: 1.05;
   }
 
   .footer__port {
@@ -123,6 +111,7 @@ const meetingHref = meetingHrefFor(locale);
     width: min(17rem, 100%);
     margin-bottom: 1.5rem;
     padding: 0.9rem 1rem;
+    border-radius: var(--radius-control);
     background: var(--paint);
   }
 

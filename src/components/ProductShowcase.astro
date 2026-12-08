@@ -1,0 +1,576 @@
+---
+import { Image } from 'astro:assets';
+import ocean from '../assets/ocean-showcase.webp';
+import loin from '../assets/tuna-loin-cutout.webp';
+import { companyCopy, productPath, routes, ui, type Locale } from '../i18n';
+import { imageItem, productPhotos, type MediaImageItem } from '../lib/media';
+import { isWhatsAppHref } from '../lib/whatsapp';
+import type { ProductDocument } from '../types/sanity';
+import ButtonLink from './ButtonLink.astro';
+
+interface Props {
+  locale: Locale;
+  products: ProductDocument[];
+  meetingHref: string;
+}
+
+const { locale, products, meetingHref } = Astro.props;
+const copy = companyCopy[locale];
+const isId = locale === 'id';
+const text = isId
+  ? { products: 'Lihat Produk', orbit: 'Pilihan produk', pause: 'Jeda rotasi produk', play: 'Putar produk', previous: 'Produk sebelumnya', next: 'Produk berikutnya' }
+  : { products: 'Explore Products', orbit: 'Featured products', pause: 'Pause product rotation', play: 'Rotate products', previous: 'Previous product', next: 'Next product' };
+const [headline, secondLine] = copy.slogan.split(', ');
+const items = products.flatMap<{ product: ProductDocument; photo: MediaImageItem; cutout: boolean }>((product) => {
+  const localCutout = ['tuna-loin-fresh', 'tuna-loin', 'tuna'].includes(product.slug);
+  const cutout = product.showcaseImage && imageItem(product.showcaseImage, [400, 640, 960]);
+  const source = productPhotos(product, locale, [360, 640, 880])[0];
+  const original = source?.src !== '/social-card.svg' ? source : undefined;
+
+  if (cutout && cutout.src !== '/social-card.svg') return [{ product, photo: cutout, cutout: true }];
+  if (localCutout) {
+    const alt = isId ? 'Tuna loin utuh tanpa kemasan' : 'Whole unwrapped tuna loin';
+    return [{ product, photo: { kind: 'image', src: loin.src, width: loin.width, height: loin.height, alt, position: '50% 50%' }, cutout: true }];
+  }
+  return original ? [{ product, photo: original, cutout: false }] : [];
+}).slice(0, 4);
+const positions = ['front', 'right', 'left', 'back'];
+---
+
+<section class:list={['showcase hull', { 'showcase--empty': items.length === 0 }]}>
+  <Image class="showcase__ocean" src={ocean} alt="" widths={[640, 960, 1536]} sizes="100vw" loading="eager" />
+  <div class="container showcase__inner">
+    <div class="showcase__intro">
+      <h1>{headline}, <span>{secondLine}</span></h1>
+      <p>{copy.heroDescription}</p>
+    </div>
+
+    {items.length > 0 && (
+      <div class="orbit" role="region" aria-label={text.orbit} data-product-orbit>
+        <div class="orbit__stage" data-orbit-stage>
+          {items.map(({ product, photo, cutout }, index) => (
+            <a
+              class:list={['orbit__item', { 'orbit__item--photo': !cutout }]}
+              href={productPath(locale, product.slug)}
+              aria-label={product.name}
+              data-position={positions[index]}
+              data-name={product.name}
+              tabindex={positions[index] === 'back' ? -1 : undefined}
+              aria-hidden={positions[index] === 'back' ? 'true' : undefined}
+              style={`--photo-position: ${photo.position}`}
+            >
+              <img
+                src={photo.src}
+                srcset={photo.srcset}
+                sizes={photo.srcset ? '(max-width: 760px) 85vw, (max-width: 1200px) 53vw, 670px' : undefined}
+                width={photo.width}
+                height={photo.height}
+                alt={photo.alt}
+                fetchpriority={index === 0 ? 'high' : 'low'}
+                decoding="async"
+              />
+              <span class="orbit__caption">
+                <span>{product.name}</span>
+                <span class="orbit__arrow" aria-hidden="true"></span>
+              </span>
+            </a>
+          ))}
+        </div>
+        <div class="orbit__controls">
+          {items.length > 1 && (
+            <button type="button" class="orbit__button" aria-label={text.previous} data-orbit-step="-1" hidden>
+              <span class="orbit__chevron orbit__chevron--previous" aria-hidden="true"></span>
+            </button>
+          )}
+          <button type="button" class="orbit__button" data-orbit-toggle data-pause={text.pause} data-play={text.play} aria-label={text.pause} hidden>
+            <span class="orbit__toggle-icon" aria-hidden="true"></span>
+          </button>
+          {items.length > 1 && (
+            <button type="button" class="orbit__button" aria-label={text.next} data-orbit-step="1" hidden>
+              <span class="orbit__chevron" aria-hidden="true"></span>
+            </button>
+          )}
+        </div>
+        <span class="visually-hidden" role="status" data-orbit-status></span>
+      </div>
+    )}
+
+    <div class="showcase__actions">
+      <ButtonLink href={routes.products[locale]} label={text.products} />
+      <ButtonLink href={meetingHref} label={ui[locale].meeting} variant="secondary" analyticsSource="hero" external={isWhatsAppHref(meetingHref)} />
+    </div>
+  </div>
+</section>
+
+<script>
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
+  const positions = ['front', 'right', 'left', 'back'];
+
+  document.querySelectorAll<HTMLElement>('[data-product-orbit]').forEach((orbit) => {
+    const stage = orbit.querySelector<HTMLElement>('[data-orbit-stage]');
+    const toggle = orbit.querySelector<HTMLButtonElement>('[data-orbit-toggle]');
+    const status = orbit.querySelector<HTMLElement>('[data-orbit-status]');
+    const items = [...orbit.querySelectorAll<HTMLAnchorElement>('[data-position]')];
+    if (!stage || !toggle || !status || items.length === 0) return;
+
+    let current = 0;
+    let visible = false;
+    let paused = false;
+    let timer = 0;
+
+    const step = (direction: number, announce = false) => {
+      current = (current + direction + items.length) % items.length;
+      items.forEach((item, index) => {
+        const offset = (index - current + items.length) % items.length;
+        item.dataset.position = positions[offset];
+        item.tabIndex = positions[offset] === 'back' ? -1 : 0;
+        if (positions[offset] !== 'back') item.removeAttribute('aria-hidden');
+        else item.setAttribute('aria-hidden', 'true');
+      });
+      if (announce) status.textContent = items[current].dataset.name ?? '';
+    };
+
+    const update = () => {
+      const motion = !saveData && !reducedMotion.matches;
+      const running = motion && visible && !paused && !document.hidden;
+      toggle.hidden = !motion;
+      toggle.setAttribute('aria-label', (paused ? toggle.dataset.play : toggle.dataset.pause) ?? '');
+      orbit.toggleAttribute('data-orbit-ready', motion);
+      orbit.toggleAttribute('data-orbit-running', running);
+      orbit.toggleAttribute('data-orbit-paused', paused);
+      window.clearInterval(timer);
+      if (running && items.length > 1 && !stage.matches(':focus-within, :hover')) {
+        timer = window.setInterval(() => step(1), 6600);
+      }
+    };
+
+    orbit.querySelectorAll<HTMLButtonElement>('[data-orbit-step]').forEach((button) => {
+      button.hidden = false;
+      button.addEventListener('click', () => {
+        paused = true;
+        step(Number(button.dataset.orbitStep), true);
+        update();
+      });
+    });
+    toggle.addEventListener('click', () => {
+      paused = !paused;
+      update();
+    });
+    orbit.addEventListener('focusin', (event) => {
+      const alreadyInside = event.relatedTarget instanceof Node && orbit.contains(event.relatedTarget);
+      if (event.target instanceof HTMLElement && event.target.matches(':focus-visible') &&
+        !alreadyInside) {
+        paused = true;
+        update();
+      }
+    });
+    stage.addEventListener('pointerenter', update);
+    stage.addEventListener('pointerleave', update);
+    stage.addEventListener('focusin', update);
+    stage.addEventListener('focusout', () => requestAnimationFrame(update));
+    reducedMotion.addEventListener('change', update);
+    document.addEventListener('visibilitychange', update);
+    new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      update();
+    }).observe(orbit);
+    update();
+  });
+</script>
+
+<style>
+  .showcase {
+    position: relative;
+    isolation: isolate;
+    overflow: clip;
+    background: #061b2e;
+  }
+
+  :global(body:has(.site-header--showcase)) .showcase {
+    padding-block-start: calc(4.75rem + var(--rule));
+  }
+
+  .showcase__ocean {
+    position: absolute;
+    z-index: -2;
+    inset: 0;
+    width: 100%;
+    height: 112%;
+    object-fit: cover;
+    object-position: right 25%;
+  }
+
+  .showcase::after {
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    background: linear-gradient(90deg, #04132166, transparent 70%),
+      linear-gradient(0deg, #04172470, transparent 50%);
+    content: '';
+    pointer-events: none;
+  }
+
+  .showcase__inner {
+    display: grid;
+    grid-template:
+      "intro  orbit" 1.17fr
+      "action orbit" 0.83fr
+      / minmax(0, 0.86fr) minmax(0, 1.14fr);
+    column-gap: clamp(0.25rem, 2vw, 2rem);
+    min-height: clamp(30rem, 44vw, 41rem);
+    padding-block: clamp(1rem, 3vw, 2.6rem);
+  }
+
+  .showcase--empty .showcase__inner {
+    grid-template: "intro" 1fr "action" 1fr / minmax(0, 40rem);
+  }
+
+  .showcase__intro {
+    grid-area: intro;
+    align-self: end;
+  }
+
+  .showcase h1 {
+    margin: 0 0 1rem;
+    font-size: clamp(2.6rem, 4.5vw, 4.65rem);
+    font-weight: 780;
+    letter-spacing: -0.04em;
+    line-height: 1.01;
+    text-wrap: initial;
+  }
+
+  .showcase h1 span {
+    display: block;
+  }
+
+  .showcase__intro p {
+    max-width: 42ch;
+    margin-bottom: 0;
+    color: #e0eef8;
+    font-size: var(--text-lead);
+  }
+
+  .showcase__actions {
+    grid-area: action;
+    display: flex;
+    align-self: start;
+    align-items: start;
+    flex-wrap: wrap;
+    gap: 0.65rem;
+    margin-block-start: 1.45rem;
+  }
+
+  .showcase__actions :global(.button-link--primary) {
+    border-color: #0072aa;
+    color: white;
+    background: #00699e;
+  }
+
+  .showcase__actions :global(.button-link--primary:hover) {
+    border-color: #b3e6ff;
+    color: #061b2e;
+    background: #b3e6ff;
+  }
+
+  .showcase__actions :global(.button-link--secondary) {
+    border-color: #9bd8fa;
+    background: #061b2e82;
+  }
+
+  .showcase__actions :global(.button-link--secondary:hover) {
+    color: #061b2e;
+    background: #eaf7ff;
+  }
+
+  .orbit {
+    position: relative;
+    grid-area: orbit;
+    align-self: stretch;
+    min-width: 0;
+    isolation: isolate;
+  }
+
+  .orbit__stage {
+    position: absolute;
+    inset: 0 0 0.5rem;
+    perspective: 56rem;
+  }
+
+  .orbit__item {
+    --index-depth: 3;
+    position: absolute;
+    z-index: var(--index-depth);
+    top: 57%;
+    left: 50%;
+    display: grid;
+    justify-items: center;
+    gap: 0.85rem;
+    width: min(100%, 44rem);
+    color: white;
+    text-decoration: none;
+    transform: translate(-50%, -50%) translateZ(0);
+    transition: transform 1100ms var(--ease-out), opacity 700ms ease;
+  }
+
+  .orbit__item img {
+    width: 100%;
+    height: clamp(9.4rem, 17vw, 16rem);
+    object-fit: contain;
+    filter: drop-shadow(0 1.15rem 1.1rem #020e1b89);
+  }
+
+  .orbit__item--photo img {
+    width: min(75%, 29rem);
+    border-radius: var(--radius-card);
+    object-fit: cover;
+    object-position: var(--photo-position);
+  }
+
+  .orbit__item[data-position="right"] {
+    --index-depth: 2;
+    transform: translate(-28%, -116%) translateZ(-10rem) rotateY(-16deg) scale(0.54);
+    opacity: 0.68;
+  }
+
+  .orbit__item[data-position="left"] {
+    --index-depth: 1;
+    transform: translate(-86%, -145%) translateZ(-15rem) rotateY(17deg) scale(0.45);
+    opacity: 0.46;
+  }
+
+  .orbit__item[data-position="back"] {
+    --index-depth: 0;
+    transform: translate(-50%, -185%) translateZ(-19rem) scale(0.42);
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .orbit__item[data-position]:not([data-position="front"]) .orbit__caption {
+    visibility: hidden;
+  }
+
+  .orbit__item[data-position]:not([data-position="front"]):is(:hover, :focus-visible) .orbit__caption {
+    visibility: visible;
+  }
+
+  .orbit__item:focus-visible,
+  .orbit__button:focus-visible {
+    outline-color: #b9e5ff;
+  }
+
+  .orbit__caption {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    max-width: min(92%, 28rem);
+    padding: 0.25rem 0.7rem 0.25rem 0.9rem;
+    border-inline-start: 1px solid #9bd8fa;
+    background: #071c2cbd;
+    font-size: clamp(1rem, 2vw, 1.45rem);
+    font-weight: 730;
+    line-height: 1.13;
+    overflow-wrap: anywhere;
+  }
+
+  .orbit__item:hover .orbit__caption {
+    text-decoration: underline;
+  }
+
+  .orbit__arrow,
+  .orbit__chevron {
+    flex: 0 0 0.55rem;
+    width: 0.55rem;
+    height: 0.55rem;
+    border: solid currentColor;
+    border-width: 2px 2px 0 0;
+    transform: rotate(45deg);
+  }
+
+  .orbit__chevron--previous {
+    transform: rotate(-135deg);
+  }
+
+  .orbit__controls {
+    position: absolute;
+    z-index: 4;
+    right: 0;
+    bottom: 0.25rem;
+    display: flex;
+    gap: 0.45rem;
+  }
+
+  .orbit__button {
+    display: grid;
+    width: 2.75rem;
+    height: 2.75rem;
+    place-items: center;
+    border: 1px solid #9bd8fa;
+    border-radius: 50%;
+    color: white;
+    background: #082239e8;
+    cursor: pointer;
+  }
+
+  .orbit__button[hidden] {
+    display: none;
+  }
+
+  .orbit__button:hover {
+    color: #06213a;
+    background: #b3e6ff;
+  }
+
+  .orbit__toggle-icon {
+    width: 0.67rem;
+    height: 0.8rem;
+    border-inline: 0.17rem solid currentColor;
+  }
+
+  [data-orbit-paused] .orbit__toggle-icon {
+    width: 0;
+    height: 0;
+    margin-left: 0.18rem;
+    border: solid transparent;
+    border-width: 0.44rem 0 0.44rem 0.64rem;
+    border-left-color: currentColor;
+  }
+
+  [data-product-orbit] .orbit__item {
+    animation: float-product 5.5s ease-in-out infinite alternate paused;
+    animation-delay: -2s;
+  }
+
+  [data-orbit-running] .orbit__item {
+    animation-play-state: running;
+  }
+
+  [data-orbit-running] .orbit__stage:focus-within .orbit__item {
+    animation-play-state: paused;
+  }
+
+  @media (hover: hover) {
+    [data-orbit-running] .orbit__stage:hover .orbit__item {
+      animation-play-state: paused;
+    }
+  }
+
+  @keyframes float-product {
+    from { translate: 0 -0.45rem; }
+    to { translate: 0 0.45rem; }
+  }
+
+  @keyframes stage-parallax {
+    to { transform: translateY(-13%); }
+  }
+
+  @keyframes ocean-parallax {
+    to { transform: translateY(-5%) scale(1.06); }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: scroll()) {
+      .showcase {
+        view-timeline: --showcase block;
+      }
+
+      [data-orbit-ready] .orbit__stage,
+      .showcase:has([data-orbit-ready]) .showcase__ocean {
+        animation-name: stage-parallax;
+        animation-duration: auto;
+        animation-timing-function: linear;
+        animation-fill-mode: both;
+        animation-timeline: --showcase;
+        animation-range: exit 0% exit 100%;
+      }
+
+      .showcase:has([data-orbit-ready]) .showcase__ocean {
+        animation-name: ocean-parallax;
+      }
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    [data-product-orbit] .orbit__item {
+      animation: none;
+    }
+  }
+
+  @media (max-width: 900px) {
+    .showcase__inner {
+      grid-template: "intro" auto "orbit" auto "action" auto / minmax(0, 1fr);
+      gap: 0;
+      min-height: unset;
+      padding-block: clamp(1.25rem, 4vw, 2.5rem) 1.8rem;
+    }
+
+    .showcase::after {
+      background: linear-gradient(90deg, #04132194, transparent),
+        linear-gradient(0deg, #041724ab, transparent 65%);
+    }
+
+    .showcase__intro {
+      max-width: 39rem;
+    }
+
+    .showcase h1 {
+      font-size: clamp(2.35rem, 7vw, 4.1rem);
+      margin-bottom: 0.6rem;
+    }
+
+    .showcase__intro p {
+      font-size: var(--text-small);
+    }
+
+    .orbit {
+      min-height: clamp(16rem, 55vw, 24rem);
+    }
+
+    .orbit__item {
+      top: 54%;
+      gap: 0.4rem;
+    }
+
+    .orbit__item img {
+      height: clamp(8rem, 32vw, 13.5rem);
+    }
+
+    .orbit__item[data-position="right"] {
+      transform: translate(-27%, -121%) translateZ(-7rem) rotateY(-14deg) scale(0.51);
+    }
+
+    .orbit__item[data-position="left"] {
+      transform: translate(-88%, -109%) translateZ(-9rem) rotateY(14deg) scale(0.47);
+    }
+
+    .orbit__controls {
+      right: 0;
+      bottom: 0;
+    }
+
+    .orbit__button {
+      background: #061e31;
+    }
+
+    .showcase__actions {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      width: min(100%, 31rem);
+      margin-block-start: 0.85rem;
+    }
+
+    .showcase__actions :global(.button-link) {
+      padding-inline: 0.6rem;
+    }
+  }
+
+  @media (max-width: 460px) {
+    .showcase__actions {
+      grid-template-columns: 1fr;
+    }
+
+    .showcase__actions :global(.button-link) {
+      min-height: 3rem;
+    }
+  }
+</style>

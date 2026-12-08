@@ -3,7 +3,7 @@ import { company } from '../data/company';
 import { meetingHrefFor, navigation, routes, ui, type Alternates, type Locale } from '../i18n';
 import { isWhatsAppHref } from '../lib/whatsapp';
 import logoFull from '../assets/logo-klg-transparent.png';
-import logoMark from '../assets/logo-mark-transparent.png';
+import { features } from '../config/features';
 
 interface Props {
   locale: Locale;
@@ -17,6 +17,7 @@ const otherHref = alternates[otherLocale] ?? routes.home[otherLocale];
 const currentPath = Astro.url.pathname.replace(/\/$/, '') || '/';
 const meetingHref = meetingHrefFor(locale);
 const homeHref = routes.home[locale];
+const onShowcase = (currentPath === '/' || currentPath === '/en') && !features.heroVideo && !features.heroPhotos;
 
 const isCurrent = (href: string) => {
   const target = href.replace(/\/$/, '') || '/';
@@ -25,13 +26,10 @@ const isCurrent = (href: string) => {
 };
 ---
 
-<header class="site-header">
+<header class:list={['site-header', { 'site-header--showcase': onShowcase }]}>
   <div class="container site-header__inner">
     <a class="brand" href={homeHref} aria-label={`${company.name}, ${t.homeLabel}`}>
-      <picture class="brand__picture">
-        <source media="(max-width: 420px)" srcset={logoMark.src} />
-        <img class="brand__logo" src={logoFull.src} width={logoFull.width} height={logoFull.height} alt="" />
-      </picture>
+      <img class="brand__logo" src={logoFull.src} width={logoFull.width} height={logoFull.height} alt="" />
     </a>
 
     <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="primary-navigation">
@@ -97,17 +95,39 @@ const isCurrent = (href: string) => {
     position: sticky;
     z-index: 50;
     top: 0;
-    border-bottom: var(--rule) solid var(--ink);
+    border-bottom: var(--rule) solid var(--line);
     color: var(--ink);
-    background: var(--paint);
+    background: var(--surface);
   }
 
   .site-header__inner {
     display: flex;
-    min-height: 5rem;
+    min-height: 4.75rem;
     align-items: center;
     justify-content: space-between;
     gap: 1.5rem;
+  }
+
+  .site-header--showcase {
+    margin-block-end: calc(-4.75rem - var(--rule));
+    border-color: #7eb5d52a;
+    color: var(--on-hull);
+    background: #061b2ee8;
+  }
+
+  .site-header--showcase .primary-nav ul a:hover,
+  .site-header--showcase .primary-nav ul a[aria-current='page'] {
+    color: #b3e4ff;
+    text-decoration-color: #b3e4ff;
+  }
+
+  .site-header--showcase .header-cta {
+    border: 1px solid #8fc6e9;
+    background: transparent;
+  }
+
+  .site-header--showcase .header-cta:hover {
+    background: var(--hull-deep);
   }
 
   .brand {
@@ -116,13 +136,8 @@ const isCurrent = (href: string) => {
     align-items: center;
   }
 
-  .brand__picture {
-    display: block;
-    width: clamp(11rem, 15vw, 14rem);
-  }
-
   .brand__logo {
-    width: 100%;
+    width: clamp(11rem, 16vw, 14rem);
     height: auto;
     object-fit: contain;
   }
@@ -189,14 +204,13 @@ const isCurrent = (href: string) => {
     min-height: 2.9rem;
     align-items: center;
     padding-inline: 1.1rem;
+    border-radius: var(--radius-control);
     color: var(--on-hull);
     background: var(--ink);
     font-size: var(--text-label);
     font-stretch: var(--stretch-plate);
     font-weight: 780;
-    letter-spacing: 0.05em;
     text-decoration: none;
-    text-transform: uppercase;
     transition: background-color 220ms var(--ease-out);
   }
 
@@ -218,6 +232,16 @@ const isCurrent = (href: string) => {
       color: var(--ink);
       cursor: pointer;
       place-items: center;
+    }
+
+    .site-header--showcase .menu-toggle {
+      color: var(--on-hull);
+    }
+
+    .site-header--showcase .header-cta {
+      border-color: var(--on-hull);
+      color: var(--ink);
+      background: var(--on-hull);
     }
 
     .menu-toggle__label {
@@ -250,16 +274,16 @@ const isCurrent = (href: string) => {
 
     .primary-nav {
       position: fixed;
-      inset: calc(5rem + var(--rule)) 0 auto;
+      inset: calc(4.75rem + var(--rule)) 0 auto;
       display: none;
-      min-height: calc(100dvh - 5rem);
+      min-height: calc(100dvh - 4.75rem);
       align-items: stretch;
       flex-direction: column;
       gap: 0;
       padding: 1rem var(--gutter) 2rem;
       overflow-y: auto;
       color: var(--on-hull);
-      background: var(--hull);
+      background: var(--keel);
     }
 
     .primary-nav--open {
@@ -279,7 +303,6 @@ const isCurrent = (href: string) => {
       font-size: var(--text-subhead);
       font-stretch: var(--stretch-hull);
       font-weight: 800;
-      text-transform: uppercase;
     }
 
     .primary-nav ul a:hover,
@@ -310,9 +333,4 @@ const isCurrent = (href: string) => {
     }
   }
 
-  @media (max-width: 420px) {
-    .brand__picture {
-      width: 3.25rem;
-    }
-  }
 </style>

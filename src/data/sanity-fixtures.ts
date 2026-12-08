@@ -141,6 +141,14 @@ const operationalMedia: OperationalMediaDocument[] = documentationTypes.map((doc
   _id: `operational-media-${documentationType}`,
   title: `Test Dokumentasi ${documentationType}`,
   image: image(documentationType, documentationAlt[documentationType]),
+  ...(documentationType === 'process' ? {
+    video: {
+      title: 'Klip pengujian proses',
+      titleEn: 'Test process clip',
+      url: '/__fixtures/tuna-clip.webm',
+      mimeType: 'video/webm',
+    },
+  } : {}),
   documentationType,
   order,
   isActive: true,

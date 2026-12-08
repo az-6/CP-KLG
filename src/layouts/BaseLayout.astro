@@ -1,5 +1,5 @@
 ---
-import '@fontsource-variable/archivo/wdth.css';
+import '@fontsource-variable/archivo/wght.css';
 import { company } from '../data/company';
 import { ui, type Alternates, type Locale } from '../i18n';
 import { buildOrganizationJsonLd, serializeJsonLd, type PageMetadata } from '../lib/seo';
@@ -43,7 +43,7 @@ const hreflangLinks = Object.entries(alternates).map(([lang, path]) => ({ lang, 
     <meta name="viewport" content="width=device-width" />
     <meta name="generator" content={Astro.generator} />
     <meta name="description" content={description} />
-    <meta name="theme-color" content="#0b6aa8" />
+    <meta name="theme-color" content="#092744" />
     <link rel="canonical" href={canonical} />
     {hreflangLinks.map(({ lang, href }) => <link rel="alternate" hreflang={lang} href={href} />)}
     {alternates.id && <link rel="alternate" hreflang="x-default" href={new URL(alternates.id, site)} />}

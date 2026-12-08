@@ -7,7 +7,7 @@ import ProofLedger from '../components/ProofLedger.astro';
 import SectionHeading from '../components/SectionHeading.astro';
 import { companyCopy, type Locale } from '../i18n';
 import { hasItems } from '../lib/optional-sections';
-import { getProcessEvidence } from '../lib/sanity/evidence-repository';
+import { getProcessMedia } from '../lib/sanity/evidence-repository';
 
 interface Props {
   locale: Locale;
@@ -15,8 +15,7 @@ interface Props {
 
 const { locale } = Astro.props;
 const copy = companyCopy[locale];
-const evidence = await getProcessEvidence(locale);
-const processMedia = [...evidence.process, ...evidence.facilities];
+const processMedia = await getProcessMedia(locale);
 
 const text = locale === 'id'
   ? {
@@ -56,21 +55,21 @@ const text = locale === 'id'
   </div>
 </section>
 
-<section class="section section--shade">
-  <div class="container">
-    <SectionHeading title={text.focus} description={text.focusDescription} align="split" />
-    <ProofLedger proofs={copy.proofs} locale={locale} />
-  </div>
-</section>
-
 {hasItems(processMedia) && (
-  <section class="section">
+  <section class="section section--shade" id="dokumentasi">
     <div class="container">
       <SectionHeading title={text.media} />
       <MediaGallery items={processMedia} label={text.mediaLabel} />
     </div>
   </section>
 )}
+
+<section class="section">
+  <div class="container">
+    <SectionHeading title={text.focus} description={text.focusDescription} align="split" />
+    <ProofLedger proofs={copy.proofs} locale={locale} />
+  </div>
+</section>
 
 <CtaBand locale={locale} title={text.cta} description={text.ctaText} analyticsSource="quality-final" />
 

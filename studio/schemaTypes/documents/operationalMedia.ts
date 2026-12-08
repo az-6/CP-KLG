@@ -6,7 +6,8 @@ export const operationalMedia = defineType({
   type: 'document',
   fields: [
     defineField({ name: 'title', title: 'Judul internal', type: 'string', validation: (rule) => rule.required() }),
-    defineField({ name: 'image', title: 'Foto', type: 'imageWithAlt', validation: (rule) => rule.required() }),
+    defineField({ name: 'image', title: 'Foto', type: 'imageWithAlt', description: 'Untuk entri video, foto juga bisa digunakan sebagai sampul.' }),
+    defineField({ name: 'video', title: 'Video dokumentasi', type: 'videoFile', description: 'Klip pemeriksaan mutu, penyimpanan, pengemasan, atau pengiriman. Pengunjung memutarnya secara manual.' }),
     defineField({
       name: 'documentationType',
       title: 'Jenis dokumentasi',
@@ -25,4 +26,6 @@ export const operationalMedia = defineType({
     defineField({ name: 'order', title: 'Urutan', type: 'number', initialValue: 0, validation: (rule) => rule.required().integer().min(0) }),
     defineField({ name: 'isActive', title: 'Tampilkan di website', type: 'boolean', initialValue: true, validation: (rule) => rule.required() }),
   ],
+  validation: (rule) => rule.custom((document: { image?: { asset?: { _ref?: string } }; video?: { asset?: { _ref?: string } } } | undefined) =>
+    document?.image?.asset?._ref || document?.video?.asset?._ref ? true : 'Unggah foto atau video dokumentasi.'),
 });

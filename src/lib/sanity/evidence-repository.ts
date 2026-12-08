@@ -10,6 +10,7 @@ import type { Locale } from '../../i18n';
 import { isSanityFixtureMode } from './config';
 import { localizeCredential, localizeFact, localizeMedia } from './localize';
 import { sanitizeCredentials, sanitizeMedia } from './sanitize';
+import { VIDEO_PROJECTION } from './video';
 
 export interface EvidenceDataset {
   facts: CompanyFactDocument[];
@@ -22,7 +23,7 @@ export const EVIDENCE_QUERY = groq`{
     _id, label, value, description, placement, order, isActive, en
   },
   "media": *[_type == "operationalMedia" && isActive == true] | order(order asc, title asc){
-    _id, title, image, documentationType, order, isActive
+    _id, title, image, "video": video{ ${VIDEO_PROJECTION} }, documentationType, order, isActive
   },
   "credentials": *[_type == "credential" && isActive == true] | order(order asc, name asc){
     _id, name, description, previewImage, order, isActive, en
@@ -67,14 +68,16 @@ async function getEvidenceDataset(locale: Locale): Promise<EvidenceDataset> {
   };
 }
 
-export async function getHomeFacts(locale: Locale = 'id') {
-  return groupEvidence(await getEvidenceDataset(locale)).homeFacts;
+export async function getHomeEvidence(locale: Locale = 'id') {
+  const { homeFacts, process } = groupEvidence(await getEvidenceDataset(locale));
+  return { homeFacts, processMedia: [...process.process, ...process.facilities] };
 }
 
 export async function getAboutEvidence(locale: Locale = 'id') {
   return groupEvidence(await getEvidenceDataset(locale)).about;
 }
 
-export async function getProcessEvidence(locale: Locale = 'id') {
-  return groupEvidence(await getEvidenceDataset(locale)).process;
+export async function getProcessMedia(locale: Locale = 'id') {
+  const { process } = groupEvidence(await getEvidenceDataset(locale));
+  return [...process.process, ...process.facilities];
 }
