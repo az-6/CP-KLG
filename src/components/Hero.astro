@@ -117,7 +117,6 @@ const label = locale === 'en'
     )}
 
     <div class="hero__deck">
-      <p class="port-line"><span>{t.port}</span><span>{t.since}</span></p>
       <p class="hero__lede">{description}</p>
       <div class="hero__actions">
         <ButtonLink href={primaryHref} label={t.meeting} analyticsSource="hero" external={isWhatsAppHref(primaryHref)} />
@@ -460,28 +459,13 @@ const label = locale === 'en'
     display: block;
   }
 
-  /* Garis sheer putih; di bawahnya pelabuhan asal, keterangan, dan tindakan. */
   .hero__deck {
     display: grid;
-    grid-template-columns: minmax(0, 4fr) minmax(0, 5fr) auto;
+    grid-template-columns: minmax(0, 1fr) auto;
     align-items: start;
     gap: 1.5rem clamp(2rem, 4vw, 4rem);
     padding-top: clamp(1.5rem, 3vw, 2rem);
     border-top: var(--rule) solid var(--on-hull);
-  }
-
-  .hero .port-line {
-    flex-direction: column;
-    margin: 0;
-    font-size: var(--text-port);
-  }
-
-  .hero .port-line > span {
-    white-space: nowrap;
-  }
-
-  .hero .port-line > span + span::before {
-    content: none;
   }
 
   .hero__lede {
@@ -498,7 +482,7 @@ const label = locale === 'en'
 
   @media (max-width: 1100px) {
     .hero__deck {
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      grid-template-columns: 1fr;
     }
 
     .hero__actions {
@@ -529,10 +513,6 @@ const label = locale === 'en'
   @media (max-width: 700px) {
     .hero__inner {
       min-height: 0;
-    }
-
-    .hero__deck {
-      grid-template-columns: 1fr;
     }
 
     /*

@@ -15,13 +15,15 @@ const t = ui[locale];
 const meetingHref = meetingHrefFor(locale);
 ---
 
-<footer class="footer">
+<footer class:list={['footer', { 'footer--home': homepage }]}>
   <div class="footer__keel">
     <div class="container">
-      <div class="footer__stern">
-        <p class="footer__name" aria-hidden="true">Katalis Lintas Global</p>
-        <p class="port-line footer__port"><span>{t.port}</span><span>{t.since}</span></p>
-      </div>
+      {!homepage && (
+        <div class="footer__stern">
+          <p class="footer__name" aria-hidden="true">Katalis Lintas Global</p>
+          <p class="port-line footer__port"><span>{t.port}</span><span>{t.since}</span></p>
+        </div>
+      )}
 
       <div class="footer__grid">
         <div class="footer__plate">
@@ -82,6 +84,10 @@ const meetingHref = meetingHrefFor(locale);
   .footer__keel > .container {
     border-top: 1px solid rgb(166 221 229 / 22%);
     padding-top: clamp(2.25rem, 5vw, 4rem);
+  }
+
+  .footer--home .footer__keel > .container {
+    padding-top: 0;
   }
 
   .footer__stern {

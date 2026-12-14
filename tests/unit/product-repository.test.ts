@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
-import { normalizeCatalog } from '../../src/lib/sanity/product-repository';
+import { oceanProducts } from '../../src/lib/ocean-products';
+import { localizeCatalog, normalizeCatalog } from '../../src/lib/sanity/product-repository';
 import type { ProductCategoryDocument, ProductDocument } from '../../src/types/sanity';
 
 const category = (overrides: Partial<ProductCategoryDocument> = {}): ProductCategoryDocument => ({
@@ -53,4 +54,28 @@ it('sorts categories and products by order, then name', () => {
 
   expect(result.categories.map((item) => item.slug)).toEqual(['b', 'tuna']);
   expect(result.products.map((item) => item.slug)).toEqual(['alpha', 'zeta', 'tuna']);
+});
+
+it('links legacy ocean products using the published slug and the localized name', () => {
+  const catalog = normalizeCatalog([category()], [
+    product({ name: 'Cumi', slug: 'cumi', ocean: null, en: { name: 'Squid' } }),
+    product({ slug: 'lobster', isActive: false }),
+    product({ slug: 'tongkol', ocean: { enabled: false } }),
+    product({ slug: 'unmapped' }),
+  ]);
+  expect(oceanProducts(localizeCatalog(catalog, 'en').products, 'en')).toEqual([
+    { name: 'Squid', href: '/en/products/cumi', model: 'squid', habitat: 'reef', copy: 0 },
+  ]);
+});
+
+it('applies Studio settings without moving shellfish off the sand', () => {
+  const animals = oceanProducts([
+    product({ slug: 'udang-beku', ocean: { model: 'shrimp', count: 2, habitat: 'open' } }),
+    product({ slug: 'kerapu', ocean: { model: 'auto', habitat: 'open' } }),
+  ], 'id');
+  expect(animals.map(animal => [animal.href, animal.habitat, animal.copy])).toEqual([
+    ['/produk/udang-beku', 'sand', 0],
+    ['/produk/udang-beku', 'sand', 1],
+    ['/produk/kerapu', 'open', 0],
+  ]);
 });

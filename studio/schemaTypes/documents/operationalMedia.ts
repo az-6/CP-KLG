@@ -1,4 +1,7 @@
-import { defineField, defineType } from 'sanity';
+import { defineField, defineType, type SanityDocument } from 'sanity';
+
+type MediaAsset = { asset?: { _ref?: string } };
+type MediaDocument = SanityDocument & { image?: MediaAsset; video?: MediaAsset };
 
 export const operationalMedia = defineType({
   name: 'operationalMedia',
@@ -26,6 +29,6 @@ export const operationalMedia = defineType({
     defineField({ name: 'order', title: 'Urutan', type: 'number', initialValue: 0, validation: (rule) => rule.required().integer().min(0) }),
     defineField({ name: 'isActive', title: 'Tampilkan di website', type: 'boolean', initialValue: true, validation: (rule) => rule.required() }),
   ],
-  validation: (rule) => rule.custom((document: { image?: { asset?: { _ref?: string } }; video?: { asset?: { _ref?: string } } } | undefined) =>
+  validation: (rule) => rule.custom((document: MediaDocument | undefined) =>
     document?.image?.asset?._ref || document?.video?.asset?._ref ? true : 'Unggah foto atau video dokumentasi.'),
 });

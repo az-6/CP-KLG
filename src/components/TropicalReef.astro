@@ -1,0 +1,119 @@
+---
+import reef from '../assets/tropical-reef.webp';
+import compactReef from '../assets/tropical-reef-mobile.webp';
+---
+
+<div class="reef" aria-hidden="true">
+  <picture>
+    <source media="(max-width: 900px) and (max-aspect-ratio: 3/2)" srcset={compactReef.src} />
+    <img src={reef.src} width={reef.width} height={reef.height} alt="" loading="lazy" decoding="async" fetchpriority="low" />
+  </picture>
+  <div class="glimmer"></div>
+  <div class="drift"></div>
+  <div class="monument">Katalis Lintas Global</div>
+  <div class="grass">
+    {[45, 71, 62, 90, 84, 59, 100, 74, 89, 53, 72, 43].map((length, i) => (
+      <span style={`height:${length}%; left:${i * 8}%; rotate:${i * 7 - 37}deg; animation-delay:-${i * .38}s`}></span>
+    ))}
+  </div>
+</div>
+
+<style>
+  .reef {
+    position: absolute;
+    inset: auto 0 0;
+    height: min(33.33vw, 64svh);
+    opacity: var(--reef-light, 0);
+    transform: translateY(var(--reef-offset, 100%));
+    mask-image: linear-gradient(transparent, #000 39%);
+    overflow: hidden;
+  }
+
+  img {
+    width: 100%;
+    height: 100%;
+  }
+
+  /* The shared WebGL canvas replaces this inscription once ready. */
+  .monument {
+    position: absolute;
+    inset: auto 0 14.5%;
+    text-align: center;
+    text-transform: uppercase;
+    color: #dbddc7;
+    font-size: min(4.8vw, 8svh);
+    font-weight: 860;
+    line-height: .85;
+    transform: skewX(-3deg) rotate(0.55deg);
+    text-shadow: -.04em .04em #305057, -.09em .12em .1em #08262a;
+  }
+
+  :global(.reef:has(+ [data-model])) .monument {
+    visibility: hidden;
+  }
+
+  .glimmer {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse 28% 12% at 52% 86%, #b0f6ee36, transparent),
+      linear-gradient(112deg, transparent 58%, #a3e9ee13, transparent 71%);
+  }
+
+  .drift {
+    position: absolute;
+    inset: 0;
+    background-image:
+      radial-gradient(circle at 18% 31%, #cff5ff66 .7px, transparent 1.5px),
+      radial-gradient(circle at 72% 68%, #cff5ff42 .6px, transparent 2px),
+      radial-gradient(circle at 44% 26%, #cff5ff59 .4px, transparent 1px);
+    background-size: 223px 169px, 337px 191px, 173px 137px;
+  }
+
+  .grass {
+    position: absolute;
+    left: 18%;
+    bottom: 4.5%;
+    width: 2.1%;
+    height: 17%;
+  }
+
+  .grass span {
+    position: absolute;
+    bottom: 0;
+    width: clamp(2px, .27vw, 5px);
+    transform-origin: bottom;
+    border-radius: 90% 0;
+    background: linear-gradient(100deg, #1b4232 20%, #638436 67%, #b3c56d);
+    box-shadow: -1px 0 #132d2370;
+  }
+
+  .grass span:nth-child(odd) {
+    border-radius: 0 95%;
+    background: linear-gradient(80deg, #062d22, #4b6b30 70%, #9fb15e);
+  }
+
+  @media (max-width: 900px) and (max-aspect-ratio: 3/2) {
+    .reef { height: min(100vw, 38rem, 75svh); }
+    img { width: 118%; max-width: none; margin-left: -9%; }
+    .grass { left: 14%; bottom: 7%; height: 11%; width: 4%; }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .grass { transform: translateY(min(150%, calc(var(--reef-offset, 0px) * .45))); }
+    .reef[data-visible] .grass span { animation: sway 4.8s ease-in-out infinite alternate; }
+    @keyframes sway {
+      from { transform: skewX(-7deg); }
+      to { transform: skewX(8deg); }
+    }
+    .reef[data-visible] .glimmer { animation: shimmer 8s ease-in-out infinite alternate; }
+    .reef[data-visible] .drift { animation: current 16s ease-in-out infinite alternate; }
+    @keyframes shimmer {
+      from { opacity: .15; transform: translateX(-12%); }
+      to { opacity: .9; transform: translateX(6%); }
+    }
+    @keyframes current {
+      from { opacity: .4; transform: translate(-2%, 9%); }
+      to { opacity: .85; transform: translate(4%, -7%); }
+    }
+  }
+</style>
