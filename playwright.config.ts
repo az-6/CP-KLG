@@ -13,7 +13,7 @@ export default defineConfig({
     timeout: 120_000,
     env: {
       ...process.env,
-      PUBLIC_WHATSAPP_NUMBER: '6281319426006',
+      PUBLIC_WHATSAPP_NUMBER: '6281214450806',
       PUBLIC_COMPANY_ADDRESS: 'Muara Baru, Jakarta Utara',
       SANITY_DATA_MODE: 'fixture',
       PUBLIC_SANITY_PROJECT_ID: 'test1234',

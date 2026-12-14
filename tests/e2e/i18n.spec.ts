@@ -68,7 +68,7 @@ test('Indonesian pages link to their English counterpart', async ({ page }) => {
 test('English WhatsApp CTA carries an English meeting message', async ({ page }) => {
   await page.goto('/en/');
   const href = await page.locator('[data-whatsapp-source="hero"]').getAttribute('href');
-  expect(href).toMatch(/^https:\/\/wa\.me\/6281319426006\?text=/);
+  expect(href).toMatch(/^https:\/\/wa\.me\/6281214450806\?text=/);
   expect(decodeURIComponent(href!)).toContain('schedule a meeting');
 });
 

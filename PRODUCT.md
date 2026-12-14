@@ -50,7 +50,7 @@ A fish supplier for distributors and wholesalers whose promise is consistent qua
 ## Evidence on Hand
 
 - Logo files above; two phone photos of a tuna loin (`src/assets/tuna-loin-1.jpeg` portrait, `tuna-loin-2.jpeg` landscape).
-- Company data in `src/data/company.ts`: established 2020, WhatsApp 6281319426006, address Muara Baru, Jakarta Utara, three proofs, five process steps.
+- Company data in `src/data/company.ts`: established 2020, WhatsApp 6281214450806, address Muara Baru, Jakarta Utara, three proofs, five process steps.
 - Sanity may hold approved facts, partners, credentials, operational media, and news; production content varies.
 - Absent and not to be fabricated: certifications, capacity figures, distribution reach, scientific names, email, operating hours, testimonials, customer names, photos of facilities or branches. Do not add claims, capacities, certifications, or regions the company has not approved.
 

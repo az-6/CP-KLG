@@ -4,7 +4,7 @@ test('generic CTA uses official configured number and meeting context', async ({
   await page.goto('/');
   const link = page.locator('[data-whatsapp-source="hero"]');
   const href = await link.getAttribute('href');
-  expect(href).toMatch(/^https:\/\/wa\.me\/6281319426006\?text=/);
+  expect(href).toMatch(/^https:\/\/wa\.me\/6281214450806\?text=/);
   expect(decodeURIComponent(href!)).toContain('menjadwalkan pertemuan');
 });
 
@@ -14,7 +14,7 @@ test('contact page exposes a single WhatsApp contact without a personal name', a
   const contactSection = page.locator('#kontak');
   const whatsapp = contactSection.getByRole('link', { name: 'WhatsApp' });
   await expect(whatsapp).toHaveCount(1);
-  await expect(whatsapp).toHaveAttribute('href', /^https:\/\/wa\.me\/6281319426006\?text=/);
+  await expect(whatsapp).toHaveAttribute('href', /^https:\/\/wa\.me\/6281214450806\?text=/);
   await expect(contactSection.getByText('Muara Baru, Jakarta Utara')).toBeVisible();
   await expect(contactSection.getByText('Est. 2020')).toBeVisible();
 

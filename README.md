@@ -33,7 +33,7 @@ npm run test:e2e
 Salin `.env.example` menjadi `.env` untuk pengembangan lokal dan isi nilai resmi:
 
 ```dotenv
-PUBLIC_WHATSAPP_NUMBER=6281319426006
+PUBLIC_WHATSAPP_NUMBER=6281214450806
 PUBLIC_COMPANY_EMAIL=admin@katalislintasglobal.com
 PUBLIC_COMPANY_ADDRESS=Muara Baru, Jakarta Utara
 PUBLIC_OPERATING_HOURS=
