@@ -1,4 +1,3 @@
-import type { OceanSettings } from '../../studio/ocean-models';
 import type { PortableTextBlock } from '@portabletext/types';
 
 export interface SanityImage {
@@ -51,7 +50,6 @@ export interface ProductCategoryDocument {
 }
 
 export interface ProductDocument {
-  ocean?: OceanSettings | null;
   _id: string;
   name: string;
   slug: string;

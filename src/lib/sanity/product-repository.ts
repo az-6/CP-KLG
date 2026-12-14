@@ -39,7 +39,6 @@ export const PRODUCT_CATALOG_QUERY = groq`{
     description,
     images,
     showcaseImage,
-    ocean { enabled, model, habitat, count },
     "videos": videos[]{ ${VIDEO_PROJECTION} },
     sizes,
     forms,

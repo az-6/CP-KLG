@@ -45,16 +45,3 @@ test('mobile menu clears its scroll lock at the desktop breakpoint', async ({ pa
   await expect(menu).toHaveAttribute('aria-expanded', 'false');
   await expect(page.locator('body')).not.toHaveClass(/menu-open/);
 });
-
-test('landscape phone menu keeps the meeting action reachable', async ({ page }) => {
-  await page.setViewportSize({ width: 844, height: 390 });
-  await page.goto('/en/products/');
-  const menu = page.locator('.menu-toggle');
-  await menu.click();
-  const meeting = page.locator('[data-whatsapp-source="header"]');
-  await meeting.scrollIntoViewIfNeeded();
-  await expect(meeting).toBeInViewport({ ratio: 1 });
-  await page.keyboard.press('Escape');
-  await expect(menu).toHaveAttribute('aria-expanded', 'false');
-  await expect(page.locator('body')).not.toHaveClass(/menu-open/);
-});

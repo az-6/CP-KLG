@@ -2,7 +2,6 @@
 import { Image } from 'astro:assets';
 import ocean from '../assets/ocean-showcase.webp';
 import logo from '../assets/logo-klg-transparent.png';
-import TropicalReef from '../components/TropicalReef.astro';
 import OceanSchool from '../components/OceanSchool.astro';
 import ButtonLink from '../components/ButtonLink.astro';
 import Hero from '../components/Hero.astro';
@@ -43,15 +42,13 @@ const galleryProducts = featured
 ---
 
 <div class="ocean-home" data-ocean-journey>
-  <div class="ocean-window">
+  <div class="ocean-window" aria-hidden="true">
     <div class="seascape" aria-hidden="true">
       <Image src={ocean} alt="" widths={[640,960,1536]} sizes="100vw" loading="eager" />
       <span class="sunlight"></span>
     </div>
-    <TropicalReef />
-    <OceanSchool {products} {locale} />
+    <OceanSchool />
   </div>
-  <div class="animal-label" aria-hidden="true"></div>
     <div class="scene surface" data-layer data-active>
       <div class="surface__brand container"><img src={logo.src} width={logo.width} height={logo.height} alt="PT Katalis Lintas Global" /></div>
       {heroClip || heroItems.length > 0 ? (
@@ -96,42 +93,18 @@ const galleryProducts = featured
 <style>
   .ocean-home {position:relative;isolation:isolate;overflow:clip;background:#041a26;color:#eff8fa;--scene-space:100dvh}
   .ocean-window {
-    position:sticky;top:0;height:100dvh;overflow:clip;pointer-events:none;
+    position:sticky;top:0;height:100dvh;margin-bottom:-100dvh;overflow:clip;pointer-events:none;
     background:radial-gradient(ellipse at 68% 26%,#16535f,#092c3b 56%,#031822);
-  }
-  .animal-label {
-    position: fixed;
-    z-index: 4;
-    inset: 0 auto auto 0;
-    pointer-events: none;
-    max-width: min(17rem, 75vw);
-    padding: .38rem .7rem;
-    background: #031b2af5;
-    border: 1px solid #a1e8ed47;
-    border-radius: .55rem;
-    font-weight: 640;
-    font-size: .875rem;
-    line-height: 1.3;
-    text-align: center;
-    text-wrap: balance;
-    overflow-wrap: anywhere;
-    opacity: 0;
-  }
-  .animal-label[data-visible] { opacity: 1; }
-  @media (prefers-reduced-motion:no-preference) {
-    .animal-label { transition: opacity .16s; }
   }
   .seascape,.seascape::after {position:absolute;inset:0;pointer-events:none}
   .seascape img {width:100%;height:100%;object-fit:cover;object-position:65% 25%;opacity:var(--ocean-light,.94)}
   .seascape::after {content:'';background:linear-gradient(90deg,#031420a1,transparent 78%),linear-gradient(0deg,#041a28bd,transparent 57%)}
   .sunlight {position:absolute;inset:-22% 0 -10% 45%;opacity:var(--ocean-light,.94);transform-origin:58% 0;
     background:radial-gradient(ellipse 9% 88% at 52% 0%,#b5ebff69,transparent),radial-gradient(ellipse 6% 72% at 28% 0%,#a5eaff50,transparent)}
-  /* Open water receives clicks through the scene. Foreground controls keep priority. */
-  .scene {pointer-events:none;position:relative;min-height:var(--scene-space);display:grid;align-content:center;padding-block:1rem}
-  .scene :global(:is(a, button, video, [tabindex], .locations__marker, .product-rail)) {pointer-events: auto}
-  .surface {display:block;padding:0;margin-top:-100dvh}
+  .scene {position:relative;min-height:var(--scene-space);display:grid;align-content:center;padding-block:1rem}
+  .surface {display:block;padding:0}
   .surface__brand {position:absolute;inset:clamp(1rem,3vh,2.25rem) 0 auto;pointer-events:none}
-  .surface__brand img {width:clamp(9rem,15vw,13rem);height:auto;filter:brightness(1.9) saturate(.65)}
+  .surface__brand img {width:clamp(9rem,15vw,13rem);height:auto}
   .scene h2 {font-size:clamp(2.6rem,6.4vw,6.3rem);letter-spacing:-.035em;line-height:1.01;margin:0;color:#f1f8fa}
   .collection {
     grid-template-columns: minmax(0, 1fr);
@@ -160,8 +133,7 @@ const galleryProducts = featured
     padding-block:clamp(.75rem,2.2svh,1.75rem);
   }
   .scene-map h2 {margin-bottom:clamp(.6rem,2vh,1.5rem)}
-  .meeting {padding-bottom:23svh}
-  .meeting__inner {display:flex;align-items:center;flex-direction:column;text-align:center;padding-block:1rem}
+  .meeting__inner {display:flex;align-items:center;flex-direction:column;text-align:center;padding-block:2rem}
   .meeting h2 {max-width:14ch;text-wrap:balance}
   .meeting p {font-size:var(--text-lead);max-width:42ch;margin:1.5rem auto;color:#d4e5eb}
   .meeting :global(.button-link) {color:#062634;border-color:#c8f2f1;background:#c8f2f1}
@@ -174,13 +146,6 @@ const galleryProducts = featured
     .meeting__links {flex-direction:column;gap:0}
     .scene-map {width:calc(100% - 2rem)}
     .scene-map :global(.locations__chart) {margin-inline:-.5rem}
-  }
-  @media (min-width: 561px) and (max-height: 750px) {
-    .meeting {padding-bottom: 27svh}
-    .meeting__inner {padding-block: 0}
-    .meeting h2 {max-width: none; font-size: min(6.4vw, 9.5svh)}
-    .meeting p {margin-block: .8rem}
-    .meeting__links {margin-top: .5rem}
   }
   @media(min-width:861px) and (max-height:820px) {
     .scene-map {padding-block:.5rem}
@@ -197,10 +162,7 @@ const galleryProducts = featured
     .collection :global(.product-rail) {transform:translate3d(0,calc(var(--travel,0) * 13svh),0)}
     .scene-map h2 {transform:translate3d(0,calc(var(--travel,0) * 7svh),0)}
     .scene-map :global(.locations) {--approach:min(0,var(--travel,0));transform-origin:52% 47%;transform:translate3d(0,calc(var(--approach) * 16svh),0) scale(calc(1 + var(--approach) * .05))}
-    .meeting__inner {
-      --approach: min(0, var(--travel, 0));
-      transform: translate3d(0, calc(var(--approach) * 22svh), 0) scale(calc(1 + var(--approach) * .1));
-    }
+    .meeting__inner {transform:translate3d(0,calc(var(--travel,0) * 22svh),0) scale(calc(1 + var(--travel,0) * .1))}
   }
   @media(max-width:900px) {
     .surface :global(.showcase__inner) {padding-top:4.4rem}

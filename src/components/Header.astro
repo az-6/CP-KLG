@@ -116,6 +116,21 @@ const isCurrent = (href: string) => {
     background: #061b2ee8;
   }
 
+  .site-header .primary-nav ul a:hover,
+  .site-header .primary-nav ul a[aria-current='page'] {
+    color: #b3e4ff;
+    text-decoration-color: #b3e4ff;
+  }
+
+  .site-header .header-cta {
+    border: 1px solid #8fc6e9;
+    background: transparent;
+  }
+
+  .site-header .header-cta:hover {
+    background: var(--hull-deep);
+  }
+
   .brand {
     display: inline-flex;
     flex-shrink: 0;
@@ -126,7 +141,6 @@ const isCurrent = (href: string) => {
     width: clamp(11rem, 16vw, 14rem);
     height: auto;
     object-fit: contain;
-    filter: brightness(1.9) saturate(.65);
   }
 
   .primary-nav,
@@ -157,11 +171,16 @@ const isCurrent = (href: string) => {
     text-decoration: none;
   }
 
-  .primary-nav ul a:hover,
-  .primary-nav ul a[aria-current='page'] {
-    color: #c8f2f1;
+  .primary-nav ul a:hover {
+    color: var(--hull-deep);
     text-decoration: underline;
-    text-underline-offset: .35em;
+    text-decoration-thickness: var(--rule);
+  }
+
+  .primary-nav ul a[aria-current='page'] {
+    color: var(--hull-deep);
+    text-decoration: underline;
+    text-decoration-color: var(--hull);
     text-decoration-thickness: var(--rule);
   }
 
@@ -187,8 +206,8 @@ const isCurrent = (href: string) => {
     align-items: center;
     padding-inline: 1.1rem;
     border-radius: var(--radius-control);
-    color: #062634;
-    background: #c8f2f1;
+    color: var(--on-hull);
+    background: var(--ink);
     font-size: var(--text-label);
     font-stretch: var(--stretch-plate);
     font-weight: 780;
@@ -197,7 +216,7 @@ const isCurrent = (href: string) => {
   }
 
   .header-cta:hover {
-    background: var(--on-hull);
+    background: var(--hull);
   }
 
   .menu-toggle {
@@ -211,9 +230,19 @@ const isCurrent = (href: string) => {
   @media (max-width: 1180px) {
     .menu-toggle {
       display: grid;
-      color: var(--on-hull);
+      color: var(--ink);
       cursor: pointer;
       place-items: center;
+    }
+
+    .site-header .menu-toggle {
+      color: var(--on-hull);
+    }
+
+    .site-header .header-cta {
+      border-color: var(--on-hull);
+      color: var(--ink);
+      background: var(--on-hull);
     }
 
     .menu-toggle__label {
@@ -246,19 +275,16 @@ const isCurrent = (href: string) => {
 
     .primary-nav {
       position: fixed;
-      inset: calc(4.75rem + var(--rule)) 0 0;
+      inset: calc(4.75rem + var(--rule)) 0 auto;
       display: none;
+      min-height: calc(100dvh - 4.75rem);
       align-items: stretch;
       flex-direction: column;
       gap: 0;
       padding: 1rem var(--gutter) 2rem;
       overflow-y: auto;
       color: var(--on-hull);
-      background: linear-gradient(#041928b3, #041928f5), var(--keel) url('../assets/midwater-school.webp') 72% top / cover;
-    }
-
-    .primary-nav > * {
-      flex-shrink: 0;
+      background: var(--keel);
     }
 
     .primary-nav--open {
@@ -280,6 +306,12 @@ const isCurrent = (href: string) => {
       font-weight: 800;
     }
 
+    .primary-nav ul a:hover,
+    .primary-nav ul a[aria-current='page'] {
+      color: var(--on-hull);
+      text-decoration-color: var(--on-hull);
+    }
+
     .lang-switch {
       min-height: 3.5rem;
       padding-inline: 0;
@@ -291,7 +323,15 @@ const isCurrent = (href: string) => {
       min-height: 3.5rem;
       justify-content: center;
       margin-top: 1rem;
+      color: var(--ink);
+      background: var(--on-hull);
       font-size: var(--text-nav);
     }
+
+    .header-cta:hover {
+      color: var(--on-hull);
+      background: var(--ink);
+    }
   }
+
 </style>

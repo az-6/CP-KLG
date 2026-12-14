@@ -1,37 +1,20 @@
 ---
-import { oceanProducts } from '../lib/ocean-products';
-import type { Locale } from '../i18n';
-import type { ProductDocument } from '../types/sanity';
 import tuna from '../assets/yellowfin-preview.webp';
 import butterfly from '../assets/butterflyfish.webp';
 import silver from '../assets/pelagic-blue.webp';
 
-interface Props { products: ProductDocument[]; locale: Locale }
-const { products, locale } = Astro.props;
-const animals = oceanProducts(products, locale);
-const swimmers = animals.filter(animal => animal.habitat !== 'sand');
-const bottom = animals.filter(animal => animal.habitat === 'sand');
-const fallback = { yellowfin: tuna, bonito: silver };
+const fish = [
+  { type: 'silver', image: silver, depth: 0.91 },
+  { type: 'silver', image: silver, depth: 0.62 },
+  { type: 'butterfly', image: butterfly, depth: 0.34 },
+  { type: 'yellowfin', image: tuna, depth: 0.06 },
+];
 ---
-<div class="resident-school">
-  <img data-fish="silver" data-depth=".91" src={silver.src} alt="" />
-  <img data-fish="butterfly" data-depth=".34" src={butterfly.src} alt="" />
-  {swimmers.map(({model,habitat}, i) => {
-    const image = model === 'yellowfin' || model === 'bonito' ? fallback[model] : null;
-    const slot = swimmers.slice(0, i).filter(animal => animal.model === model).length;
-    const props = {
-      'data-fish': model,
-      'data-swimmer': i,
-      'data-depth': Math.min(.76,(model === 'yellowfin' ? .06 : .19) + slot*.15),
-      'data-habitat': habitat,
-      style: `--slot:${slot}`,
-    };
-    return image ? <img {...props} src={image.src} alt="" /> : <span {...props}></span>;
-  })}
-  <canvas aria-hidden="true"></canvas>
-  {[...swimmers, ...bottom].map(({model, name, href, copy}, i) => (
-    <a class="animal" data-animal={model} data-sand={i >= swimmers.length || undefined} href={href} aria-label={name} tabindex={copy ? -1 : undefined} hidden></a>
+<div class="resident-school" aria-hidden="true">
+  {fish.map(({ type, image, depth }) => (
+    <img data-fish={type} data-depth={depth} src={image.src} width={image.width} height={image.height} alt="" />
   ))}
+  <canvas></canvas>
 </div>
 
 <script>
@@ -49,17 +32,16 @@ const fallback = { yellowfin: tuna, bonito: silver };
     pointer-events: none;
   }
   .resident-school { overflow: clip; }
-  [data-fish] {
-    position: absolute;
-    height: auto;
-    transform: translate(-50%, -50%);
-    top: calc(var(--lane, 30%) + var(--slot, 0) * 6%);
-    left: calc(var(--start, 32%) + var(--slot, 0) * 13%);
-    width: clamp(4.6rem, 9vw, 9rem);
-  }
+  [data-fish] { position: absolute; height: auto; transform: translate(-50%, -50%); }
   [data-fish="silver"] {
-    top: 78%;
+    top: 22%;
+    left: 36%;
+    width: clamp(3.35rem, 7.8vw, 8rem);
+    filter: saturate(.8) brightness(.61);
+  }
+  [data-fish]:first-child {
     left: 88%;
+    top: 78%;
     width: clamp(2.5rem, 5.2vw, 6rem);
     filter: saturate(.7) brightness(.4);
   }
@@ -69,35 +51,17 @@ const fallback = { yellowfin: tuna, bonito: silver };
     width: clamp(4rem, 8.5vw, 8.5rem);
   }
   [data-fish="yellowfin"] {
-    --start: 46%;
-    --lane: 82%;
+    left: 46%;
+    top: 82%;
     width: clamp(8.4rem, 16vw, 16rem);
   }
-  [data-fish="bonito"] { --lane: 19%; --start: 24%; filter: brightness(.72); }
-  [data-fish="squid"] { --lane: 60%; --start: 84%; left: calc(var(--start) - var(--slot) * 13%); }
-  [data-fish="grouper"] { --lane: 69%; --start: 14%; }
-  [data-fish="snapper"] { --lane: 40%; --start: 71%; }
-  [data-fish="hairtail"] { --lane: 32%; --start: 21%; width: clamp(6rem, 13vw, 13rem); }
-  [data-fish="mahi"] { --lane: 65%; --start: 59%; width: clamp(6rem, 12vw, 12rem); }
   canvas { visibility: hidden; }
   [data-model] canvas { visibility: visible; }
   [data-model] [data-fish] { visibility: hidden; }
-  .animal {
-    position: absolute;
-    inset: 0 auto auto 0;
-    translate: -50% -50%;
-    pointer-events: auto;
-    width: max(44px, var(--size));
-    height: max(44px, calc(var(--size) * .34));
-    border-radius: 50%;
-    text-decoration: none;
-    -webkit-tap-highlight-color: transparent;
-  }
-  .animal:focus-visible { outline: 2px solid #c0f7fa; outline-offset: 2px; }
   @media (max-width: 900px) {
-    [data-fish="yellowfin"] { --start: 68%; --lane: 92%; top: calc(var(--lane) - var(--slot) * 8%); }
+    [data-fish="yellowfin"] { left: 68%; top: 92%; }
     [data-fish="butterfly"] { left: 80%; top: 12%; }
-    [data-fish="bonito"] { --lane: 13%; --start: 22%; }
-    [data-fish="silver"] { top: 86%; left: 24%; }
+    [data-fish="silver"] { top: 14%; left: 19%; }
+    [data-fish]:first-child { top: 86%; left: 24%; }
   }
 </style>

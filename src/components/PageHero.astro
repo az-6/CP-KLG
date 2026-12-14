@@ -51,16 +51,8 @@ const t = ui[locale];
     background: linear-gradient(90deg, #041928 5%, #041928b8 46%, #04192815), var(--water-image) center 36% / cover;
   }
   .page-hero--midwater { --water-image: url('../assets/midwater-school.webp'); }
-  .page-hero--deep { --water-image: url('../assets/tropical-reef.webp'); }
-  .page-hero--deep::before {
-    background: linear-gradient(90deg, #041928 5%, #041928e6 36%, #04192814 92%), var(--water-image) right bottom / cover;
-  }
-  @media (max-width: 760px) {
-    .page-hero--deep { --water-image: url('../assets/tropical-reef-mobile.webp'); }
-    .page-hero::before {
-      background: linear-gradient(105deg, #041928f5, #041928b0 78%, #04192869), var(--water-image) center bottom / cover;
-    }
-  }
+  .page-hero--deep { --water-image: url('../assets/seafloor-contours.svg'); }
+  .page-hero--deep::before { background-position: right bottom; background-size: 100% auto; background-repeat: no-repeat; }
   .page-hero__inner { padding-block: clamp(2.5rem, 5vw, 4.75rem); }
   .page-hero h1 {
     max-width: 19ch;

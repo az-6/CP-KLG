@@ -1,5 +1,4 @@
 import { defineArrayMember, defineField, defineType } from 'sanity';
-import { models, resolveModel } from '../../ocean-models';
 import { englishGroup } from '../objects/english';
 import { englishContentField } from '../objects/portableContent';
 
@@ -27,37 +26,6 @@ export const product = defineType({
       title: 'Potongan foto untuk beranda',
       description: 'Opsional. Unggah PNG atau WebP transparan berisi satu produk utuh. Foto galeri di atas tetap dipakai pada halaman produk.',
       type: 'imageWithAlt',
-    }),
-    defineField({
-      name: 'ocean',
-      title: 'Ekosistem beranda',
-      description: 'Hewan mengarah ke halaman produk ini. Produk dan kategorinya harus aktif. Perubahan tampil setelah website dibangun ulang.',
-      type: 'object',
-      options: { collapsible: true, collapsed: true },
-      fields: [
-        defineField({ name: 'enabled', title: 'Tampilkan hewan', type: 'boolean', initialValue: true }),
-        defineField({
-          name: 'model', type: 'string', title: 'Model hewan',
-          description: 'Kosongkan untuk mencocokkan slug otomatis. Untuk slug baru, pilih model yang sesuai.',
-          options: { list: [{ value: 'auto', title: 'Otomatis dari slug' }, ...models.map(({ value, title }) => ({ value, title }))] },
-          hidden: ({ parent }) => parent?.enabled === false,
-        }),
-        defineField({
-          name: 'habitat', type: 'string', title: 'Habitat',
-          description: 'Udang, kepiting, dan lobster selalu berada di pasir.',
-          options: { list: [
-            { value: 'auto', title: 'Otomatis sesuai model' }, { value: 'open', title: 'Laut terbuka' },
-            { value: 'surface', title: 'Dekat permukaan' }, { value: 'reef', title: 'Mendekati terumbu' },
-          ] },
-          hidden: ({ parent, document }) => parent?.enabled === false ||
-            resolveModel((document?.slug as { current?: string })?.current ?? '', parent?.model)?.habitat === 'sand',
-        }),
-        defineField({
-          name: 'count', type: 'number', title: 'Jumlah hewan (1–3)', initialValue: 1,
-          validation: rule => rule.integer().min(1).max(3),
-          hidden: ({ parent }) => parent?.enabled === false,
-        }),
-      ],
     }),
     defineField({
       name: 'videos',
