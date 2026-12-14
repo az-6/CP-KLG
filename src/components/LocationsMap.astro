@@ -5,9 +5,11 @@ import { branchList, locationKindLabel, locations, type Locale } from '../i18n';
 interface Props {
   locale: Locale;
   titleId: string;
+  ocean?: boolean;
+  seamless?: boolean;
 }
 
-const { locale, titleId } = Astro.props;
+const { locale, titleId, ocean = false, seamless = false } = Astro.props;
 const kindLabel = locationKindLabel[locale];
 
 /** Arah label terhadap penanda, dipilih agar label tidak bertabrakan di peta. */
@@ -42,38 +44,46 @@ const mapTitle =
 const equator = locale === 'en' ? 'Equator' : 'Khatulistiwa';
 ---
 
-<div class="locations">
+<div class:list={['locations', { 'locations--ocean': ocean, 'locations--seamless': seamless }]}>
   <div class="locations__chart">
     <svg viewBox={`0 0 ${MAP_WIDTH} ${MAP_HEIGHT}`} role="img" aria-labelledby={`${titleId}-map`} preserveAspectRatio="xMidYMid meet">
       <title id={`${titleId}-map`}>{mapTitle}</title>
-      <g class="locations__graticule">
+      {!seamless && <g class="locations__graticule">
         {meridians.map((lon) => <line x1={toX(lon)} x2={toX(lon)} y1="0" y2={MAP_HEIGHT} />)}
         {parallels.map((lat) => <line class:list={{ 'is-equator': lat === 0 }} x1="0" x2={MAP_WIDTH} y1={toY(lat)} y2={toY(lat)} />)}
-      </g>
+      </g>}
+      {seamless && <defs>
+        <linearGradient id={`${titleId}-coast`} x1="0" y1="0" x2="0.8" y2="1">
+          <stop stop-color="#407985" /><stop offset=".55" stop-color="#265463" /><stop offset="1" stop-color="#1a3d4e" />
+        </linearGradient>
+      </defs>}
       <path class="locations__neighbours" d={neighbourPath} />
-      <path class="locations__land" d={indonesiaPath} />
-      <g class="locations__degrees" aria-hidden="true">
+      <path class="locations__land" style={seamless ? `fill: url(#${titleId}-coast)` : undefined} d={indonesiaPath} />
+      {!seamless && <g class="locations__degrees" aria-hidden="true">
         {meridians.filter((lon) => lon % 10 === 0).map((lon) => <text x={toX(lon) + 4} y={MAP_HEIGHT - 6}>{lon}°{locale === 'en' ? 'E' : 'BT'}</text>)}
         <text x={MAP_WIDTH - 8} y={toY(0) - 6} text-anchor="end">0° {equator}</text>
-      </g>
+      </g>}
     </svg>
 
     {points.map((point) => (
       <span
-        class:list={['locations__marker', `locations__marker--${point.kind}`, `locations__marker--${point.side}`]}
+        class:list={['locations__marker', `locations__marker--${point.kind}`, `locations__marker--${point.side}`, { 'locations__marker--west-half': point.left < 50 }]}
         style={`left: min(${point.left.toFixed(2)}%, calc(100% - 1.15rem)); top: min(${point.top.toFixed(2)}%, calc(100% - 1.15rem))`}
-        aria-hidden="true"
+        aria-hidden={seamless ? undefined : "true"}
       >
-        <span class="locations__pin draft-num">{point.number}</span>
-        <span class="locations__tag">
+        {seamless ? <button class="locations__pin draft-num" type="button" aria-label={point.city}
+          aria-controls={`${titleId}-${point.id}`} aria-expanded="false" data-map-pin>{point.number}</button>
+          : <span class="locations__pin draft-num">{point.number}</span>}
+        <span class="locations__tag" aria-hidden={seamless ? undefined : "true"}>
           <strong>{point.city}</strong>
           <small>{kindLabel[point.kind]}</small>
+          {seamless && <small class="locations__region" id={`${titleId}-${point.id}`}>{point.region}</small>}
         </span>
       </span>
     ))}
   </div>
 
-  <ol class="locations__list">
+  {!seamless && <ol class="locations__list">
     {points.map((point) => (
       <li class:list={[`locations__item--${point.kind}`]}>
         <span class="draft-num" aria-hidden="true">{point.number}</span>
@@ -82,10 +92,32 @@ const equator = locale === 'en' ? 'Equator' : 'Khatulistiwa';
         <small>{kindLabel[point.kind]}</small>
       </li>
     ))}
-  </ol>
+  </ol>}
 </div>
 
+<script>
+  document.querySelectorAll<HTMLElement>('.locations--seamless').forEach(map => {
+    const pins = map.querySelectorAll<HTMLButtonElement>('[data-map-pin]');
+    const closeLabels = () => pins.forEach(pin => pin.setAttribute('aria-expanded','false'));
+    pins.forEach(pin => pin.addEventListener('click', () => {
+      const opening = pin.getAttribute('aria-expanded') !== 'true';
+      closeLabels();
+      pin.setAttribute('aria-expanded', String(opening));
+    }));
+    map.addEventListener('keydown', event => { if (event.key === 'Escape') closeLabels(); });
+    document.addEventListener('click', event => {
+      if (event.target instanceof Element && !map.contains(event.target.closest('.locations__marker'))) closeLabels();
+    });
+  });
+</script>
 <style>
+  .locations--seamless button.locations__pin {padding:0;cursor:pointer;font-family:inherit}
+  .locations--seamless button.locations__pin::after {content:'';position:absolute;inset:-.5rem;border-radius:50%}
+  .locations--seamless button[aria-expanded="true"] {background:#bae0e2;color:#082636}
+  .locations__region {display:none}
+  .locations__marker:has([aria-expanded="true"]) {z-index:2}
+  .locations__pin[aria-expanded="true"] + .locations__tag,
+  .locations__pin[aria-expanded="true"] + .locations__tag .locations__region {display:grid}
   .locations__chart {
     position: relative;
     border: var(--rule) solid var(--on-hull);
@@ -246,6 +278,89 @@ const equator = locale === 'en' ? 'Equator' : 'Khatulistiwa';
     background: var(--keel);
   }
 
+  .locations--ocean {
+    --chart-rule: rgb(166 221 229 / 22%);
+    position: relative;
+  }
+
+  .locations--ocean .locations__chart {
+    border: 0;
+    background: transparent;
+  }
+
+  .locations--ocean .locations__graticule line { stroke: rgb(166 221 229 / 9%); }
+  .locations--ocean .locations__graticule .is-equator { stroke: var(--chart-rule); }
+  .locations--ocean .locations__land { fill: #568a97; }
+  .locations--ocean .locations__neighbours { fill: #234550; }
+  .locations--ocean .locations__degrees text { fill: #b3cdd3; font-weight: 500; }
+  .locations--ocean .locations__pin {
+    position: absolute;
+    border: 1px solid #b7e8e9;
+    border-radius: 50%;
+    color: #f2fbfb;
+    background: #153f50;
+  }
+  .locations--ocean .locations__marker--address .locations__pin {
+    color: #062634;
+    background: #beefed;
+  }
+  .locations--ocean .locations__tag {
+    padding: 0.27rem 0.5rem;
+    border: 0;
+    border-radius: 0.25rem;
+    color: #f5fcfd;
+    background: #092835;
+  }
+  .locations--ocean .locations__tag strong {
+    font-size: 0.9rem;
+    font-weight: 650;
+    text-transform: none;
+  }
+  .locations--ocean .locations__tag small { color: #b6d5db; font-weight: 450; }
+  .locations--ocean .locations__list {
+    gap: 0;
+    margin-top: clamp(1rem, 2.5vw, 2.5rem);
+    border: 0;
+    border-block: 1px solid var(--chart-rule);
+  }
+  .locations--ocean .locations__list li {
+    padding: 1rem clamp(0.65rem, 1.5vw, 1.4rem);
+    border-color: var(--chart-rule);
+  }
+  .locations--ocean .locations__item--address { background: rgb(155 229 229 / 7%); }
+  .locations--ocean .locations__list .draft-num {
+    display: grid;
+    place-items: center;
+    width: 1.45rem;
+    height: 1.45rem;
+    margin-bottom: 0.5rem;
+    border: 1px solid #80afb7;
+    border-radius: 50%;
+    font-size: 0.78rem;
+    font-weight: 650;
+  }
+  .locations--ocean .locations__item--address .draft-num { color: #062634; background: #beefed; }
+  .locations--ocean .locations__list strong { font-weight: 640; text-transform: none; }
+  .locations--ocean .locations__list span:not(.draft-num),
+  .locations--ocean .locations__list small { color: #bed4dc; }
+
+  .locations--seamless .locations__land {
+    stroke: #83bec2a1;
+    stroke-width: 0.65;
+    vector-effect: non-scaling-stroke;
+  }
+  .locations--seamless .locations__neighbours { fill: #294b5685; }
+  .locations--seamless .locations__chart svg {
+    mask-image: linear-gradient(to bottom, transparent, black 8%, black 92%, transparent),
+      radial-gradient(ellipse 76% 79% at 52% 52%, black 61%, transparent 98%);
+    mask-composite: intersect;
+  }
+  .locations--seamless .locations__tag {
+    padding: 0.25rem 0.4rem;
+    background: #092631d9;
+  }
+  .locations--seamless .locations__pin { box-shadow: 0 0 0 3px #123949; }
+
   @media (max-width: 860px) {
     .locations__tag {
       display: none;
@@ -279,5 +394,9 @@ const equator = locale === 'en' ? 'Equator' : 'Khatulistiwa';
     .locations__degrees {
       display: none;
     }
+  }
+  @media (max-width:860px) {
+    .locations--seamless .locations__marker--w.locations__marker--west-half .locations__tag {right:auto;left:1rem}
+    .locations--seamless .locations__marker--n .locations__tag {right:-1rem}
   }
 </style>

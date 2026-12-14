@@ -1,6 +1,7 @@
 ---
 import { meetingHrefFor, ui, type Locale } from '../i18n';
 import { isWhatsAppHref } from '../lib/whatsapp';
+import RiseText from './RiseText.astro';
 import ButtonLink from './ButtonLink.astro';
 
 interface Props {
@@ -14,10 +15,10 @@ const { locale, title, description, analyticsSource } = Astro.props;
 const meetingHref = meetingHrefFor(locale);
 ---
 
-<section class="cta-band hull hull--seams">
+<section class="cta-band hull">
   <div class="container cta-band__inner">
     <div>
-      <h2>{title}</h2>
+      <h2><RiseText>{title}</RiseText></h2>
       <p>{description}</p>
     </div>
     <ButtonLink href={meetingHref} label={ui[locale].meeting} analyticsSource={analyticsSource} external={isWhatsAppHref(meetingHref)} />
@@ -25,6 +26,11 @@ const meetingHref = meetingHrefFor(locale);
 </section>
 
 <style>
+  .cta-band { background: linear-gradient(155deg, #083747, #04131f 86%); }
+
+  .cta-band :global(.button-link--primary) { background: #c8f2f1; border-color: #c8f2f1; color: #062634; }
+  .cta-band :global(.button-link--primary:hover) { background: white; }
+
   .cta-band__inner {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
@@ -35,6 +41,8 @@ const meetingHref = meetingHrefFor(locale);
 
   .cta-band h2 {
     max-width: 22ch;
+    font-size: clamp(2.4rem, 5vw, 4.5rem);
+    font-weight: 680;
   }
 
   .cta-band p {

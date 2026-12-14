@@ -44,9 +44,9 @@ const text = locale === 'id'
   locale={locale}
   alternates={alternatesFor('products')}
 >
-  <PageHero locale={locale} title={text.heroTitle} description={text.heroLede} />
+  <PageHero locale={locale} title={text.heroTitle} description={text.heroLede} port={false} />
 
-  <section class="section">
+  <section class="section catalog">
     <div class="container">
       <SectionHeading title={text.catalog} description={text.catalogDescription} align="split" />
 
@@ -86,12 +86,13 @@ const text = locale === 'id'
 </script>
 
 <style>
+  .catalog { padding-block: clamp(2.5rem, 4.5vw, 4.75rem) var(--section-space); }
+
   .filters {
     display: flex;
     flex-wrap: wrap;
     margin-bottom: 2rem;
-    border-top: var(--rule) solid var(--ink);
-    border-left: var(--rule) solid var(--ink);
+    gap: 0.45rem;
     width: fit-content;
     max-width: 100%;
   }
@@ -99,17 +100,15 @@ const text = locale === 'id'
   .filters button {
     min-height: 3rem;
     padding-inline: 1.15rem;
-    border: 0;
-    border-right: var(--rule) solid var(--ink);
-    border-bottom: var(--rule) solid var(--ink);
+    border: 1px solid #9bbabc;
+    border-radius: 2rem;
     color: var(--ink);
     background: var(--paint);
     cursor: pointer;
-    font-size: var(--text-label);
+    font-size: var(--text-small);
     font-stretch: var(--stretch-plate);
     font-weight: 760;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
+
     transition: background-color 220ms var(--ease-out), color 220ms var(--ease-out);
   }
 
@@ -119,15 +118,17 @@ const text = locale === 'id'
 
   .filters button[aria-pressed='true'] {
     color: var(--on-hull);
-    background: var(--hull);
+    background: #08333f;
+    border-color: #08333f;
   }
 
-  /* Kartu berukuran tetap kecil; produk tunggal tidak melebar memenuhi baris. */
   .products-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 21rem), 1fr));
     gap: clamp(1rem, 2vw, 1.5rem);
   }
+
+  .products-grid > :only-child { max-width: 30rem; }
 
   .products-grid > [hidden] {
     display: none;
@@ -136,8 +137,7 @@ const text = locale === 'id'
   .catalog-note {
     max-width: none;
     margin-top: 2rem;
-    padding: 1.1rem 1.35rem;
-    border: var(--rule) solid var(--ink);
+    padding-block-start: 0.5rem;
     color: var(--ink-soft);
   }
 

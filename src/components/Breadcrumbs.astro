@@ -27,4 +27,7 @@ const { items } = Astro.props;
   .breadcrumbs li { display: flex; gap: 0.55rem; color: var(--ink-soft); font-size: var(--text-label); font-stretch: var(--stretch-plate); font-weight: 650; letter-spacing: 0.05em; text-transform: uppercase; }
   .breadcrumbs a { color: var(--hull-deep); font-weight: 760; }
   .breadcrumbs a:hover { color: var(--ink); }
+  :global(.page-hero) .breadcrumbs ol { margin-bottom: 1.2rem; }
+  :global(.page-hero) .breadcrumbs li { color: #ccdee4; text-transform: none; letter-spacing: normal; }
+  :global(.page-hero) .breadcrumbs a { color: #c8f2f1; }
 </style>

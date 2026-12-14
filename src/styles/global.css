@@ -251,7 +251,7 @@ p {
 .ledger {
   margin: 0;
   padding: 0;
-  border-top: var(--rule-heavy) solid var(--ink);
+  border-top: 1px solid var(--line);
   list-style: none;
 }
 
@@ -260,15 +260,14 @@ p {
   grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
   gap: 1rem clamp(1.5rem, 4vw, 4rem);
   padding-block: clamp(1.5rem, 3vw, 2.25rem);
-  border-bottom: var(--rule) solid var(--ink);
+  border-bottom: 1px solid var(--line);
 }
 
 .ledger h3 {
   margin: 0;
   font-size: var(--text-subhead);
   font-stretch: var(--stretch-hull);
-  font-weight: 820;
-  text-transform: uppercase;
+  font-weight: 690;
 }
 
 .ledger p {

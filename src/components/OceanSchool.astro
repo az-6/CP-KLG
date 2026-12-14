@@ -1,0 +1,67 @@
+---
+import tuna from '../assets/yellowfin-preview.webp';
+import butterfly from '../assets/butterflyfish.webp';
+import silver from '../assets/pelagic-blue.webp';
+
+const fish = [
+  { type: 'silver', image: silver, depth: 0.91 },
+  { type: 'silver', image: silver, depth: 0.62 },
+  { type: 'butterfly', image: butterfly, depth: 0.34 },
+  { type: 'yellowfin', image: tuna, depth: 0.06 },
+];
+---
+<div class="resident-school" aria-hidden="true">
+  {fish.map(({ type, image, depth }) => (
+    <img data-fish={type} data-depth={depth} src={image.src} width={image.width} height={image.height} alt="" />
+  ))}
+  <canvas></canvas>
+</div>
+
+<script>
+  import { animateSchool } from '../lib/ocean-school';
+  const school = document.querySelector<HTMLElement>('.resident-school');
+  if (school) animateSchool(school);
+</script>
+
+<style>
+  .resident-school, canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+  .resident-school { overflow: clip; }
+  [data-fish] { position: absolute; height: auto; transform: translate(-50%, -50%); }
+  [data-fish="silver"] {
+    top: 22%;
+    left: 36%;
+    width: clamp(3.35rem, 7.8vw, 8rem);
+    filter: saturate(.8) brightness(.61);
+  }
+  [data-fish]:first-child {
+    left: 88%;
+    top: 78%;
+    width: clamp(2.5rem, 5.2vw, 6rem);
+    filter: saturate(.7) brightness(.4);
+  }
+  [data-fish="butterfly"] {
+    left: 76%;
+    top: 21%;
+    width: clamp(4rem, 8.5vw, 8.5rem);
+  }
+  [data-fish="yellowfin"] {
+    left: 46%;
+    top: 82%;
+    width: clamp(8.4rem, 16vw, 16rem);
+  }
+  canvas { visibility: hidden; }
+  [data-model] canvas { visibility: visible; }
+  [data-model] [data-fish] { visibility: hidden; }
+  @media (max-width: 900px) {
+    [data-fish="yellowfin"] { left: 68%; top: 92%; }
+    [data-fish="butterfly"] { left: 80%; top: 12%; }
+    [data-fish="silver"] { top: 14%; left: 19%; }
+    [data-fish]:first-child { top: 86%; left: 24%; }
+  }
+</style>

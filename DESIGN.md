@@ -52,19 +52,19 @@ Lead with a real, recognizable product against an underwater backdrop. Give buye
 
 ## Colors
 
-Deep water blue frames the homepage opening and major navigation. Use pale blue for the transition into the catalog, white for cards, and navy for main text. Keep product tones and wrapping from their original photographs. The logo remains the KLG artwork.
+Deep water blue frames the homepage opening and major navigation. On the homepage the light falls away from the product orbit into deeper blue around the branch map and meeting invitation. The separate catalog uses pale blue, white cards, and navy text. Keep product tones and wrapping from their original photographs. The logo remains the KLG artwork.
 
 ## Typography
 
-Use Archivo Variable at its natural width. Set the homepage slogan in two lines where space allows. Use mixed case for reading, navigation, and buttons.
+Use Archivo Variable at its natural width. Set the homepage slogan in two lines where space allows. Use mixed case for reading, navigation, and buttons. Large Archivo section titles rise into view once per line. Reduced motion shows the complete title immediately.
 
 ## Layout
 
-The homepage introduces the supplier and orbit together on desktop. On phones, show the introductory text, product image and name, then both actions. Bring the catalog and quality preview directly after the opening. Keep product details and specifications beside the gallery on desktop and below it on mobile.
+The homepage introduces the supplier and orbit together on desktop. On phones, show the introductory text, product image and name, then both actions. Follow the opening with the branch map, one meeting invitation and the footer. Keep product details and specifications beside the gallery on desktop and below it on mobile.
 
 ## Elevation & Depth
 
-The decorative ocean artwork and product cutout move at different rates on scroll. Small changes in depth and tilt move a catalog product into focus. Stop automatic motion offscreen, respect reduced motion, and keep product links and manual navigation usable in the still view.
+In the homepage hero, shafts of light sweep behind the product on a nine-second loop. Four distant silhouettes cross above the map once when the locations title enters the viewport. The crossing is shorter on phones. Both effects become still with reduced motion. The decorative ocean artwork and product cutout move at different rates on scroll. Small changes in depth and tilt bring a catalog product into focus every four seconds. Pause automatically offscreen, on pointer hover, and while a product link has focus. Respect reduced motion and keep product links usable in the still view.
 
 ## Components
 

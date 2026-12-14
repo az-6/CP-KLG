@@ -71,16 +71,16 @@ const text = isId
     };
 ---
 
-<PageHero locale={locale} title={text.title} description={text.lede} />
+<PageHero locale={locale} title={text.title} description={text.lede} scene="midwater" />
 
 <section class="section">
   <div class="container story">
-    <CompanyPlate locale={locale} />
     <div>
-      <h2>{text.who}</h2>
+      <SectionHeading title={text.who} />
       <p class="lead">{copy.about}</p>
       <p>{text.approach}</p>
     </div>
+    <CompanyPlate {locale} />
   </div>
 </section>
 
@@ -90,10 +90,10 @@ const text = isId
   </section>
 )}
 
-<section class="section hull" aria-labelledby="about-locations-title">
+<section class="section hull branch-waters" aria-labelledby="about-locations-title">
   <div class="container">
     <SectionHeading id="about-locations-title" title={text.map} />
-    <LocationsMap locale={locale} titleId="about-locations-title" />
+    <LocationsMap locale={locale} titleId="about-locations-title" ocean />
   </div>
 </section>
 
@@ -156,14 +156,12 @@ const text = isId
 
   .story {
     display: grid;
-    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     align-items: center;
     gap: clamp(2rem, 6vw, 6rem);
   }
 
-  .story h2 {
-    max-width: 22ch;
-  }
+  .branch-waters { background: linear-gradient(#072e3b, #051b2a); }
 
   @media (max-width: 860px) {
     .story {

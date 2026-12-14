@@ -19,7 +19,7 @@ const label = locale === 'en'
   <ul id={id} class="product-rail__track" aria-label={label.list} tabindex="0" data-rail-track>
     {products.map((product) => (
       <li class="product-rail__item">
-        <ProductCard product={product} headingLevel="h3" locale={locale} />
+        <ProductCard product={product} headingLevel="h3" locale={locale} compact />
       </li>
     ))}
   </ul>
@@ -40,8 +40,8 @@ const label = locale === 'en'
 </div>
 
 <script>
-  // Rel berputar: di ujung kanan "berikutnya" kembali ke awal, di awal "sebelumnya" ke ujung.
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const desktopMotion = window.matchMedia('(min-width: 861px) and (prefers-reduced-motion: no-preference)');
 
   document.querySelectorAll<HTMLElement>('[data-product-rail]').forEach((rail) => {
     const track = rail.querySelector<HTMLElement>('[data-rail-track]');
@@ -50,27 +50,87 @@ const label = locale === 'en'
     const next = rail.querySelector<HTMLButtonElement>('[data-rail-next]');
     if (!track || !controls || !prev || !next) return;
 
-    const items = [...track.children] as HTMLElement[];
+    const items = Array.from(track.querySelectorAll<HTMLElement>('.product-rail__item'));
     const behavior = (): ScrollBehavior => (reducedMotion.matches ? 'auto' : 'smooth');
     const maxScroll = () => track.scrollWidth - track.clientWidth;
-    const step = () => (items.length < 2 ? track.clientWidth : items[1].offsetLeft - items[0].offsetLeft);
-
+    let stepWidth = 0;
+    let loopWidth = 0;
     const update = () => {
       controls.hidden = maxScroll() <= 2;
+      stepWidth = items.length < 2
+        ? track.clientWidth
+        : items[1].getBoundingClientRect().left - items[0].getBoundingClientRect().left;
+      loopWidth = track.hasAttribute('data-loop') ? maxScroll() : 0;
     };
 
-    next.addEventListener('click', () => {
-      if (track.scrollLeft >= maxScroll() - 2) track.scrollTo({ left: 0, behavior: behavior() });
-      else track.scrollBy({ left: step(), behavior: behavior() });
-    });
-
-    prev.addEventListener('click', () => {
-      if (track.scrollLeft <= 2) track.scrollTo({ left: maxScroll(), behavior: behavior() });
-      else track.scrollBy({ left: -step(), behavior: behavior() });
-    });
+    const move = (direction: number) => {
+      const end = maxScroll();
+      const atEdge = direction < 0 ? track.scrollLeft <= 2 : track.scrollLeft >= end - 2;
+      if (atEdge) {
+        const left = direction < 0 ? end : 0;
+        track.scrollTo({ left, behavior: loopWidth ? 'instant' : behavior() });
+        if (!loopWidth) return;
+      }
+      const current = track.scrollLeft / stepWidth;
+      const index = direction > 0 ? Math.floor(current + .01) : Math.ceil(current - .01);
+      track.scrollTo({ left: (index + direction) * stepWidth, behavior: behavior() });
+    };
+    next.addEventListener('click', () => move(1));
+    prev.addEventListener('click', () => move(-1));
 
     new ResizeObserver(update).observe(track);
     update();
+    if (items.length <= 3) return;
+
+    // A repeated first viewport lets the scroll position wrap without a visible jump.
+    const copies = items.slice(0, 3).map(item => {
+      const copy = item.cloneNode(true) as HTMLElement;
+      copy.setAttribute('aria-hidden', 'true');
+      copy.querySelector('a')!.tabIndex = -1;
+      return copy;
+    });
+    let visible = false;
+    let frame = 0;
+    let lastTime = 0;
+    let position = 0;
+
+    const advance = (time: number) => {
+      const elapsed = Math.min(time - lastTime, 64);
+      lastTime = time;
+      position = (position + stepWidth * elapsed / 6000) % loopWidth;
+      track.scrollLeft = position;
+      frame = requestAnimationFrame(advance);
+    };
+
+    const syncPlayback = () => {
+      cancelAnimationFrame(frame);
+      if (!loopWidth || !visible || document.hidden) return;
+      if (track.matches(':focus-within') || controls.querySelector('button:hover, :focus-visible')) return;
+      position = track.scrollLeft;
+      lastTime = performance.now();
+      frame = requestAnimationFrame(advance);
+    };
+
+    const syncMode = () => {
+      track.toggleAttribute('data-loop', desktopMotion.matches);
+      if (desktopMotion.matches) track.append(...copies);
+      else copies.forEach(copy => copy.remove());
+      update();
+      syncPlayback();
+    };
+    new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      syncPlayback();
+    }).observe(track);
+    for (const button of [prev, next]) {
+      button.addEventListener('pointerenter', syncPlayback);
+      button.addEventListener('pointerleave', syncPlayback);
+    }
+    rail.addEventListener('focusin', syncPlayback);
+    rail.addEventListener('focusout', () => queueMicrotask(syncPlayback));
+    document.addEventListener('visibilitychange', syncPlayback);
+    desktopMotion.addEventListener('change', syncMode);
+    syncMode();
   });
 </script>
 
@@ -88,22 +148,26 @@ const label = locale === 'en'
   .product-rail__track {
     position: relative;
     display: grid;
-    grid-auto-columns: calc((100% - var(--rail-gap)) / 2);
+    grid-auto-columns: calc((100% - 2 * var(--rail-gap)) / 3);
     grid-auto-flow: column;
     gap: var(--rail-gap);
     margin: 0;
-    padding: 0 0 1rem;
+    padding: 0;
     overflow-x: auto;
     overscroll-behavior-x: contain;
     list-style: none;
     scroll-behavior: smooth;
     scroll-snap-type: x mandatory;
-    scrollbar-color: var(--ink) var(--paint-shade);
-    scrollbar-width: thin;
+    scrollbar-width: none;
   }
 
   .product-rail__track:focus-visible {
     outline-offset: 4px;
+  }
+
+  .product-rail__track[data-loop] {
+    scroll-snap-type: none;
+    scroll-behavior: auto;
   }
 
   .product-rail__item {
@@ -119,35 +183,30 @@ const label = locale === 'en'
   .product-rail__controls {
     display: flex;
     justify-content: flex-end;
-    margin-top: 0.75rem;
-    padding-top: 1rem;
-    border-top: var(--rule) solid var(--ink);
+    gap: .75rem;
+    margin-top: 1.25rem;
   }
 
   .product-rail__controls[hidden] {
     display: none;
   }
 
-  /* Pelat persegi yang dilas berdampingan. */
   .product-rail__button {
     display: grid;
-    width: 3.25rem;
-    height: 3.25rem;
-    border: var(--rule) solid var(--ink);
-    color: var(--ink);
-    background: var(--paint);
+    width: 3rem;
+    height: 3rem;
+    border-radius: 50%;
+    border: 1px solid #bbe9ef80;
+    color: #d8f6f9;
+    background: #08253380;
     cursor: pointer;
     place-items: center;
     transition: background-color 220ms var(--ease-out), color 220ms var(--ease-out);
   }
 
-  .product-rail__button + .product-rail__button {
-    border-left: 0;
-  }
-
   .product-rail__button:hover {
-    color: var(--on-hull);
-    background: var(--ink);
+    color: #062634;
+    background: #c8f2f1;
   }
 
   .product-rail__button:focus-visible {
@@ -157,8 +216,15 @@ const label = locale === 'en'
 
   @media (max-width: 860px) {
     .product-rail__track {
-      grid-auto-columns: 82%;
+      grid-auto-columns: calc((100% - var(--rail-gap)) / 2);
     }
+  }
+
+  @media (max-width: 600px) {
+    .product-rail__track {
+      grid-auto-columns: 100%;
+    }
+    .product-rail__controls { justify-content: center; }
   }
 
   @media (prefers-reduced-motion: reduce) {

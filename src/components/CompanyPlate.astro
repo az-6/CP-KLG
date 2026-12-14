@@ -31,9 +31,11 @@ const label = locale === 'id'
 <style>
   /* Warna tinta sendiri, karena pelat juga dipasang di band biru gelap. */
   .company-plate {
-    border: var(--rule-heavy) solid var(--ink);
+    border: 1px solid #bbcfd2;
+    border-radius: var(--radius-card);
+    overflow: clip;
     color: var(--ink);
-    background: var(--paint);
+    background: #f0f6f6;
   }
 
   .company-plate dd a {
@@ -44,8 +46,8 @@ const label = locale === 'id'
     margin: 0;
     color: var(--ink);
     padding: 1.1rem 1.35rem;
-    border-bottom: var(--rule) solid var(--ink);
-    font-size: var(--text-heading-sm);
+    border-bottom: 1px solid #bbcfd2;
+    font-size: var(--text-subhead);
   }
 
   .company-plate dl {
@@ -67,9 +69,7 @@ const label = locale === 'id'
     color: var(--ink-soft);
     font-size: var(--text-label);
     font-stretch: var(--stretch-plate);
-    font-weight: 760;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
+    font-weight: 650;
   }
 
   .company-plate dd {

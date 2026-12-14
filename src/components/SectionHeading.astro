@@ -1,4 +1,6 @@
 ---
+import RiseText from './RiseText.astro';
+
 interface Props {
   title: string;
   description?: string;
@@ -10,7 +12,7 @@ const { title, description, id, align = 'left' } = Astro.props;
 ---
 
 <header class:list={['section-heading', `section-heading--${align}`]}>
-  <h2 id={id}>{title}</h2>
+  <h2 id={id}><RiseText>{title}</RiseText></h2>
   {description && <p>{description}</p>}
 </header>
 
@@ -21,6 +23,8 @@ const { title, description, id, align = 'left' } = Astro.props;
 
   .section-heading h2 {
     max-width: 24ch;
+    font-size: clamp(2.15rem, 4.4vw, 4.1rem);
+    font-weight: 680;
   }
 
   .section-heading p {

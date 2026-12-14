@@ -15,3 +15,16 @@ test('category controls filter products accessibly', async ({ page }) => {
   await expect(page.locator('[data-product-filter-item][data-product-category="tuna"]')).toBeVisible();
   await expect(page.locator('[data-product-filter-item][data-product-category="ikan-dasar"]:visible')).toHaveCount(0);
 });
+
+test('catalog cards show product names and detail links', async ({ page }) => {
+  await page.goto('/produk');
+  await expect(page.locator('.product-card__excerpt')).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Tuna', exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Lihat detail Tuna' })).toHaveAttribute('href', '/produk/tuna');
+});
+
+test('a buyer can open a catalog product by clicking its photo', async ({ page }) => {
+  await page.goto('/produk');
+  await page.locator('.product-card[data-product-slug="tuna"] img').click();
+  await expect(page).toHaveURL(/\/produk\/tuna\/?$/);
+});

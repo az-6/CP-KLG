@@ -96,8 +96,9 @@ const isCurrent = (href: string) => {
     z-index: 50;
     top: 0;
     border-bottom: var(--rule) solid var(--line);
-    color: var(--ink);
-    background: var(--surface);
+    color: var(--on-hull);
+    background: #061b2e;
+    border-color: #7eb5d52a;
   }
 
   .site-header__inner {
@@ -115,18 +116,18 @@ const isCurrent = (href: string) => {
     background: #061b2ee8;
   }
 
-  .site-header--showcase .primary-nav ul a:hover,
-  .site-header--showcase .primary-nav ul a[aria-current='page'] {
+  .site-header .primary-nav ul a:hover,
+  .site-header .primary-nav ul a[aria-current='page'] {
     color: #b3e4ff;
     text-decoration-color: #b3e4ff;
   }
 
-  .site-header--showcase .header-cta {
+  .site-header .header-cta {
     border: 1px solid #8fc6e9;
     background: transparent;
   }
 
-  .site-header--showcase .header-cta:hover {
+  .site-header .header-cta:hover {
     background: var(--hull-deep);
   }
 
@@ -234,11 +235,11 @@ const isCurrent = (href: string) => {
       place-items: center;
     }
 
-    .site-header--showcase .menu-toggle {
+    .site-header .menu-toggle {
       color: var(--on-hull);
     }
 
-    .site-header--showcase .header-cta {
+    .site-header .header-cta {
       border-color: var(--on-hull);
       color: var(--ink);
       background: var(--on-hull);

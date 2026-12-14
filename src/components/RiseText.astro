@@ -1,0 +1,46 @@
+<span class="line-mask"><span data-rise><slot /></span></span>
+
+<script>
+  // Remember each line's furthest reveal so scrolling back leaves the text in place.
+  const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  const pending = new Map(Array.from(document.querySelectorAll<HTMLElement>('[data-rise]'), line => [line, 0]));
+  let frame = 0;
+
+  function reveal() {
+    frame = 0;
+    const distance = Math.min(140, innerHeight * 0.18);
+    for (const [line, previous] of pending) {
+      const top = line.parentElement!.getBoundingClientRect().top;
+      const progress = motion.matches ? 1 : Math.max(previous, Math.min(1, (innerHeight - top) / distance));
+      line.style.setProperty('--rise', (100 * (1 - progress)).toFixed(1) + '%');
+      if (progress === 1) pending.delete(line);
+      else pending.set(line, progress);
+    }
+    if (!pending.size) {
+      window.removeEventListener('scroll', schedule);
+      window.removeEventListener('resize', schedule);
+      motion.removeEventListener('change', schedule);
+    }
+  }
+
+  function schedule() {
+    if (!frame) frame = requestAnimationFrame(reveal);
+  }
+  window.addEventListener('scroll', schedule, { passive: true });
+  window.addEventListener('resize', schedule);
+  motion.addEventListener('change', schedule);
+  reveal();
+</script>
+
+<style>
+  .line-mask {
+    display: block;
+    overflow: clip;
+    padding-block: 0.05em 0.08em;
+    margin-block: -0.05em -0.08em;
+  }
+  [data-rise] { display: block; }
+  @media (prefers-reduced-motion: no-preference) {
+    [data-rise] { transform: translateY(var(--rise, 0%)); }
+  }
+</style>

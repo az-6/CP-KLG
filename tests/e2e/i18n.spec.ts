@@ -74,12 +74,13 @@ test('English WhatsApp CTA carries an English meeting message', async ({ page })
 
 test('locations map lists the company address and the five branches', async ({ page }) => {
   await page.goto('/');
+  await page.locator('#locations-title').scrollIntoViewIfNeeded();
   const section = page.getByRole('region', { name: 'Lokasi Kami' });
   await expect(section.getByRole('img', { name: /Peta Indonesia/ })).toBeVisible();
-  const items = section.locator('.locations__list li');
-  await expect(items).toHaveCount(6);
+  await expect(section.locator('.locations__list')).toHaveCount(0);
+  await expect(section.getByRole('button')).toHaveCount(6);
   for (const city of ['Muara Baru', 'Padang', 'Kupang', 'Bitung', 'Manokwari', 'Jayapura']) {
-    await expect(items.filter({ hasText: city })).toHaveCount(1);
+    await expect(section.getByRole('button', { name: city, exact: true })).toHaveCount(1);
   }
 });
 

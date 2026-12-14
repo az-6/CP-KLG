@@ -2,43 +2,24 @@ import { expect, test } from '@playwright/test';
 import { features } from '../../src/config/features';
 import { newsEnabled } from './news-paths';
 
-test.describe('home product orbit', () => {
-  test.skip(features.heroVideo || features.heroPhotos, 'Legacy hero media enabled');
+test.describe('featured homepage product', () => {
+  test.skip(features.heroVideo || features.heroPhotos, 'Alternate hero media enabled');
 
-  test('shows real product photos and allows visitors to pause the orbit', async ({ page }) => {
-    await page.goto('/');
-    const orbit = page.locator('[data-product-orbit]');
-    const photos = orbit.locator('img');
-    await expect(photos).toHaveCount(1);
-    await expect(photos.first()).toBeInViewport();
-    expect(await photos.evaluateAll((images) => images.every((image) => image.getAttribute('src') !== '/social-card.svg'))).toBe(true);
-    const pause = orbit.getByRole('button', { name: 'Jeda rotasi produk' });
-    await expect(pause).toBeVisible();
-    await expect(photos.first().locator('..')).toHaveCSS('animation-play-state', 'running');
-    await pause.click();
-    await expect(photos.first().locator('..')).toHaveCSS('animation-play-state', 'paused');
-    await expect(orbit.getByRole('button', { name: 'Putar produk' })).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Lihat Produk', exact: true })).toHaveAttribute('href', '/produk');
-
-    await page.evaluate(() => window.scrollTo({ top: 220, behavior: 'instant' }));
-    await expect(orbit.locator('[data-orbit-stage]')).not.toHaveCSS('transform', 'none');
-  });
-
-  test('shows product links without rotation for visitors who prefer reduced motion', async ({ page }) => {
-    await page.emulateMedia({ reducedMotion: 'reduce' });
+  test('shows a single Tuna Loin Fresh and offers the catalog when its record is unavailable', async ({page}) => {
     await page.goto('/en/');
-    const orbit = page.locator('[data-product-orbit]');
-    await expect(orbit.locator('a').first()).toHaveCSS('animation-name', 'none');
-    await expect(orbit.locator('a').first()).toHaveAttribute('href', '/en/products/tuna');
-    await expect(orbit.getByRole('button')).toHaveCount(0);
+    const product = page.getByRole('link',{name:'Tuna Loin Fresh',exact:true});
+    await expect(product).toBeInViewport();
+    await expect(product).toHaveAttribute('href','/en/products');
+    await expect(page.locator('.featured img')).toHaveCount(1);
+    expect(await product.locator('img').evaluate(img => (img as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
   });
 
-  test('keeps the title and meeting button in the first viewport on a phone', async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
+  test('keeps the title, product and meeting action in the first phone viewport', async ({page}) => {
+    await page.setViewportSize({width:390,height:844});
     await page.goto('/');
-    await expect(page.getByRole('heading', { level: 1 })).toBeInViewport();
-    await expect(page.locator('[data-whatsapp-source="hero"]')).toBeInViewport({ ratio: 1 });
-    await expect(page.locator('[data-product-orbit] img').first()).toBeInViewport({ ratio: 0.5 });
+    await expect(page.locator('main h1')).toBeInViewport();
+    await expect(page.locator('[data-whatsapp-source="hero"]')).toBeInViewport({ratio:1});
+    await expect(page.locator('.featured img')).toBeInViewport({ratio:1});
   });
 });
 

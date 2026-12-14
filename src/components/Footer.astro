@@ -7,9 +7,10 @@ import EmailText from './EmailText.astro';
 
 interface Props {
   locale: Locale;
+  homepage?: boolean;
 }
 
-const { locale } = Astro.props;
+const { locale, homepage = false } = Astro.props;
 const t = ui[locale];
 const meetingHref = meetingHrefFor(locale);
 ---
@@ -31,9 +32,12 @@ const meetingHref = meetingHrefFor(locale);
 
         <div>
           <h2>{t.footerNav}</h2>
-          <ul>
-            {navigation[locale].map((item) => <li><a href={item.href} hreflang={item.hreflang}>{item.label}</a></li>)}
-          </ul>
+          <nav aria-label={homepage ? t.primaryNav : t.footerNav}>
+            <ul>
+              {navigation[locale].map((item) => <li><a href={item.href} hreflang={item.hreflang}>{item.label}</a></li>)}
+              {homepage && <li><a href={locale === 'id' ? '/en/' : '/'} hreflang={locale === 'id' ? 'en' : 'id'}>{t.otherLanguage}</a></li>}
+            </ul>
+          </nav>
         </div>
 
         <div>
@@ -70,9 +74,14 @@ const meetingHref = meetingHrefFor(locale);
 
 <style>
   .footer__keel {
-    padding-block: clamp(3.5rem, 7vw, 6rem) 2rem;
+    padding-block: 0 2rem;
     color: var(--on-hull);
-    background-color: var(--keel);
+    background: #04131f url('../assets/seafloor-contours.svg') right bottom / min(58rem, 95%) auto no-repeat;
+  }
+
+  .footer__keel > .container {
+    border-top: 1px solid rgb(166 221 229 / 22%);
+    padding-top: clamp(2.25rem, 5vw, 4rem);
   }
 
   .footer__stern {

@@ -1,321 +1,174 @@
 ---
+import { Image } from 'astro:assets';
+import ocean from '../assets/ocean-showcase.webp';
+import logo from '../assets/logo-klg-transparent.png';
+import OceanSchool from '../components/OceanSchool.astro';
 import ButtonLink from '../components/ButtonLink.astro';
-import CompanyFacts from '../components/CompanyFacts.astro';
-import CtaBand from '../components/CtaBand.astro';
 import Hero from '../components/Hero.astro';
 import LocationsMap from '../components/LocationsMap.astro';
-import MediaGallery from '../components/MediaGallery.astro';
-import NewsCard from '../components/NewsCard.astro';
-import PartnerGrid from '../components/PartnerGrid.astro';
-import ProcessTimeline from '../components/ProcessTimeline.astro';
 import ProductRail from '../components/ProductRail.astro';
 import ProductShowcase from '../components/ProductShowcase.astro';
-import ProofLedger from '../components/ProofLedger.astro';
-import SectionHeading from '../components/SectionHeading.astro';
-import CompanyPlate from '../components/CompanyPlate.astro';
 import { features } from '../config/features';
-import { companyCopy, meetingHrefFor, routes, type Locale } from '../i18n';
+import { companyCopy, meetingHrefFor, navigation, routes, ui, type Locale } from '../i18n';
 import { heroMedia, heroVideo, type HeroVideo } from '../lib/media';
-import { hasItems } from '../lib/optional-sections';
-import { getHomeEvidence } from '../lib/sanity/evidence-repository';
 import { getHomeHero } from '../lib/sanity/home-hero-repository';
-import { getActivePartners, getLatestNews } from '../lib/sanity/news-partner-repository';
 import { getProductCatalog } from '../lib/sanity/product-repository';
 import { isWhatsAppHref } from '../lib/whatsapp';
 
 interface Props {
   locale: Locale;
-  /** Hanya untuk halaman uji: ganti hero video dari Sanity. */
   heroVideoOverride?: HeroVideo;
 }
 
 const { locale, heroVideoOverride } = Astro.props;
+const id = locale === 'id';
 const copy = companyCopy[locale];
 const meetingHref = meetingHrefFor(locale);
-const isId = locale === 'id';
-
-const [{ products }, latestNews, partners, { homeFacts, processMedia }, homeHero] = await Promise.all([
+const meetingLinks = navigation[locale].filter(link =>
+  link.href === routes.quality[locale] || link.href === routes.about[locale]
+);
+const [{ products }, homeHero] = await Promise.all([
   getProductCatalog(locale),
-  features.news ? getLatestNews(3, locale) : Promise.resolve([]),
-  getActivePartners(locale),
-  getHomeEvidence(locale),
   features.heroVideo || features.heroPhotos ? getHomeHero(locale) : Promise.resolve(null),
 ]);
 const heroClip = heroVideoOverride ?? (features.heroVideo && homeHero ? heroVideo(homeHero) : null);
 const heroItems = !heroClip && features.heroPhotos && homeHero ? heroMedia(homeHero, products, locale) : [];
-const featuredProducts = products.slice(0, 12);
-
-const text = isId
-  ? {
-      partners: 'Mitra Kerja',
-      partnersDescription: 'Perusahaan yang bekerja sama dengan PT Katalis Lintas Global.',
-      products: 'Produk Kami',
-      productsDescription: 'Produk aktif kami. Buka detailnya untuk membahas kebutuhan pasokan Anda.',
-      productsLink: 'Lihat Semua Produk',
-      proofs: 'Kepercayaan Dibangun dari Bukti',
-      proofsDescription: 'Setiap janji utama dikaitkan dengan proses operasional yang dapat dijelaskan dalam pertemuan bisnis.',
-      process: 'Mutu dari Penerimaan hingga Pengiriman',
-      processDescription: 'Lima tahap yang menjaga konsistensi produk dari penerimaan sampai distribusi.',
-      processLink: 'Pelajari Mutu & Proses',
-      processMedia: 'Foto dan video proses penanganan',
-      spec: 'Spesifikasi Mengikuti Kebutuhan Buyer',
-      specText:
-        'Setiap distributor punya kebutuhan yang berbeda. Pertemuan awal dipakai untuk menyelaraskan lima hal berikut sebelum pembahasan berlanjut.',
-      specCta: 'Diskusikan Kebutuhan Anda',
-      specFields: [
-        ['Ukuran & grade', 'Rentang ukuran dan grade yang Anda butuhkan.'],
-        ['Bentuk produk', 'Bentuk potongan yang sesuai penggunaan di bisnis Anda.'],
-        ['Kondisi produk', 'Kondisi produk saat sampai di tempat Anda.'],
-        ['Pengemasan', 'Jenis dan ukuran kemasan.'],
-        ['Volume & distribusi', 'Volume dan pola pengiriman.'],
-      ],
-      map: 'Lokasi Kami',
-      about: 'Kemitraan Pasokan yang Berorientasi Jangka Panjang',
-      aboutLink: 'Kenali Perusahaan Kami',
-      news: 'Berita Terbaru',
-      newsDescription: 'Kabar terbaru dari aktivitas PT Katalis Lintas Global.',
-      newsLink: 'Lihat Semua Berita',
-      cta: 'Mari Bahas Kebutuhan Pasokan Anda',
-      ctaText: 'Jadwalkan percakapan awal untuk membahas jenis produk, spesifikasi, volume, dan kebutuhan distribusi bisnis Anda.',
-    }
-  : {
-      partners: 'Partners',
-      partnersDescription: 'Companies that work with PT Katalis Lintas Global.',
-      products: 'Our Products',
-      productsDescription: 'Our active products. Open the details to discuss your supply needs.',
-      productsLink: 'See All Products',
-      proofs: 'Trust Built on Evidence',
-      proofsDescription: 'Each main promise is tied to an operational process we can walk you through in a business meeting.',
-      process: 'Quality from Receiving to Dispatch',
-      processDescription: 'Five stages that keep the product consistent from receiving to distribution.',
-      processLink: 'Read Quality & Process',
-      processMedia: 'Photos and videos of product handling',
-      spec: 'Specifications Follow the Buyer',
-      specText:
-        'Every distributor needs something different. The first meeting is used to agree on these five points before anything else.',
-      specCta: 'Discuss Your Requirements',
-      specFields: [
-        ['Size & grade', 'The size range and grade you need.'],
-        ['Product form', 'The cut that fits how your business uses it.'],
-        ['Product condition', 'The condition the product arrives in.'],
-        ['Packing', 'Pack type and pack size.'],
-        ['Volume & distribution', 'Volume and delivery pattern.'],
-      ],
-      map: 'Our Locations',
-      about: 'A Supply Partnership Built for the Long Term',
-      aboutLink: 'About the Company',
-      news: 'Latest News',
-      newsDescription: 'Recent updates on the activities of PT Katalis Lintas Global.',
-      newsLink: 'See All News',
-      cta: "Let's Discuss Your Supply Needs",
-      ctaText: 'Book a first conversation about product type, specification, volume, and the distribution your business needs.',
-    };
+const featured = !heroClip && !heroItems.length
+  ? products.find(product => product.slug === 'tuna-loin-fresh')
+  : undefined;
+const galleryProducts = featured
+  ? [...products.filter(product => product !== featured), featured]
+  : products;
 ---
 
-{heroClip || heroItems.length > 0 ? (
-  <Hero {locale} title={copy.heroTitle} description={copy.heroDescription} primaryHref={meetingHref} media={heroItems} video={heroClip} />
-) : (
-  <ProductShowcase {locale} products={featuredProducts} {meetingHref} />
-)}
-
-<section class="section home-catalog">
-  <div class="container products-split">
-    <div class="products-split__intro">
-      <SectionHeading title={text.products} description={text.productsDescription} />
-      <ButtonLink href={routes.products[locale]} label={text.productsLink} variant="text" />
+<div class="ocean-home" data-ocean-journey>
+  <div class="ocean-window" aria-hidden="true">
+    <div class="seascape" aria-hidden="true">
+      <Image src={ocean} alt="" widths={[640,960,1536]} sizes="100vw" loading="eager" />
+      <span class="sunlight"></span>
     </div>
-    <ProductRail products={featuredProducts} locale={locale} id="home-products" />
+    <OceanSchool />
   </div>
-</section>
-
-<section class="section hull home-process">
-  <div class="container">
-    <SectionHeading title={text.process} description={text.processDescription} align="split" />
-    {hasItems(processMedia) && <MediaGallery items={processMedia.slice(0, 2)} label={text.processMedia} />}
-    <div class="home-process__timeline">
-      <ProcessTimeline steps={copy.process} compact />
-      <div class="section-link">
-        <ButtonLink href={routes.quality[locale]} label={text.processLink} variant="text" />
-      </div>
+    <div class="scene surface" data-layer data-active>
+      <div class="surface__brand container"><img src={logo.src} width={logo.width} height={logo.height} alt="PT Katalis Lintas Global" /></div>
+      {heroClip || heroItems.length > 0 ? (
+        <Hero {locale} title={copy.heroTitle} description={copy.heroDescription} primaryHref={meetingHref} media={heroItems} video={heroClip} />
+      ) : <ProductShowcase {locale} product={featured} {meetingHref} hasGallery={galleryProducts.length > 0} />}
     </div>
-  </div>
-</section>
-
-{hasItems(homeFacts) && (
-  <section class="facts-strip">
-    <div class="container"><CompanyFacts facts={homeFacts} label={isId ? 'Ringkasan perusahaan' : 'Company summary'} /></div>
-  </section>
-)}
-
-{hasItems(partners) && (
-  <section class="section section--shade" aria-labelledby="partners-title">
-    <div class="container">
-      <SectionHeading id="partners-title" title={text.partners} description={text.partnersDescription} align="split" />
-      <PartnerGrid {partners} />
-    </div>
-  </section>
-)}
-
-<section class="section section--shade">
-  <div class="container">
-    <SectionHeading title={text.proofs} description={text.proofsDescription} align="split" />
-    <ProofLedger proofs={copy.proofs} locale={locale} />
-  </div>
-</section>
-
-<section class="section spec">
-  <div class="container spec__grid">
-    <div class="spec__copy">
-      <h2>{text.spec}</h2>
-      <p class="lead">{text.specText}</p>
-      <ButtonLink href={meetingHref} label={text.specCta} analyticsSource="specification" external={isWhatsAppHref(meetingHref)} />
-    </div>
-    <dl class="spec-sheet">
-      {text.specFields.map(([label, hint]) => (
-        <div>
-          <dt>{label}</dt>
-          <dd>{hint}</dd>
+    {galleryProducts.length > 0 && (
+      <section class="scene collection" id="products" data-layer aria-labelledby="products-title">
+        <div class="container collection__inner">
+          <div class="collection__heading">
+            <h2 id="products-title">{id ? 'Produk Kami' : 'Our Products'}</h2>
+            <ButtonLink href={routes.products[locale]} variant="text" label={id ? 'Lihat Semua Produk' : 'View All Products'} />
+          </div>
+          <ProductRail products={galleryProducts} {locale} id="home-products" />
         </div>
-      ))}
-    </dl>
-  </div>
-</section>
-
-<section class="section hull" aria-labelledby="locations-title">
-  <div class="container">
-    <SectionHeading id="locations-title" title={text.map} />
-    <LocationsMap locale={locale} titleId="locations-title" />
-  </div>
-</section>
-
-<section class="section">
-  <div class="container about-preview">
-    <CompanyPlate locale={locale} />
-    <div>
-      <h2>{text.about}</h2>
-      <p class="lead">{copy.about}</p>
-      <ButtonLink href={routes.about[locale]} label={text.aboutLink} variant="text" />
-    </div>
-  </div>
-</section>
-
-{hasItems(latestNews) && (
-  <section class="section section--shade" aria-labelledby="latest-news-title" data-latest-news>
-    <div class="container">
-      <SectionHeading id="latest-news-title" title={text.news} description={text.newsDescription} align="split" />
-      <div class="news-grid">
-        {latestNews.map((article) => <NewsCard {article} headingLevel="h3" locale={locale} />)}
+      </section>
+    )}
+    <section class="scene waters" data-layer aria-labelledby="locations-title">
+      <div class="container scene-map">
+        <h2 id="locations-title">{id ? 'Lokasi Kami' : 'Our Locations'}</h2>
+        <LocationsMap {locale} titleId="locations-title" ocean seamless />
       </div>
-      <div class="section-link"><ButtonLink href={routes.news[locale]} label={text.newsLink} variant="text" /></div>
-    </div>
-  </section>
-)}
-
-<CtaBand locale={locale} title={text.cta} description={text.ctaText} analyticsSource="home-final" />
-
+    </section>
+    <section class="scene meeting" data-layer aria-labelledby="meeting-title">
+      <div class="container meeting__inner">
+        <h2 id="meeting-title">{id ? 'Jadwalkan Pertemuan' : 'Schedule a Meeting'}</h2>
+        <p>{id ? 'Bahas spesifikasi produk, volume pasokan, dan pengiriman bersama tim kami.' : 'Discuss product specifications, order volumes, and shipping requirements with our team.'}</p>
+        <ButtonLink href={meetingHref} label={ui[locale].meeting} analyticsSource="home-final" external={isWhatsAppHref(meetingHref)} />
+        <div class="meeting__links">
+          {meetingLinks.map(link => (
+            <a href={link.href}>{link.label}<span aria-hidden="true">→</span></a>
+          ))}
+        </div>
+      </div>
+    </section>
+</div>
+<script>
+  import { animateDescent } from '../lib/ocean-descent';
+  const journey = document.querySelector<HTMLElement>('[data-ocean-journey]');
+  if (journey) animateDescent(journey);
+</script>
 <style>
-  .home-catalog {
-    padding-block-start: clamp(2.35rem, 5vw, 5rem);
-    background: linear-gradient(155deg, #d9edfa, var(--paint) 52%);
+  .ocean-home {position:relative;isolation:isolate;overflow:clip;background:#041a26;color:#eff8fa;--scene-space:100dvh}
+  .ocean-window {
+    position:sticky;top:0;height:100dvh;margin-bottom:-100dvh;overflow:clip;pointer-events:none;
+    background:radial-gradient(ellipse at 68% 26%,#16535f,#092c3b 56%,#031822);
   }
-
-  .home-process {
-    background: var(--keel);
+  .seascape,.seascape::after {position:absolute;inset:0;pointer-events:none}
+  .seascape img {width:100%;height:100%;object-fit:cover;object-position:65% 25%;opacity:var(--ocean-light,.94)}
+  .seascape::after {content:'';background:linear-gradient(90deg,#031420a1,transparent 78%),linear-gradient(0deg,#041a28bd,transparent 57%)}
+  .sunlight {position:absolute;inset:-22% 0 -10% 45%;opacity:var(--ocean-light,.94);transform-origin:58% 0;
+    background:radial-gradient(ellipse 9% 88% at 52% 0%,#b5ebff69,transparent),radial-gradient(ellipse 6% 72% at 28% 0%,#a5eaff50,transparent)}
+  .scene {position:relative;min-height:var(--scene-space);display:grid;align-content:center;padding-block:1rem}
+  .surface {display:block;padding:0}
+  .surface__brand {position:absolute;inset:clamp(1rem,3vh,2.25rem) 0 auto;pointer-events:none}
+  .surface__brand img {width:clamp(9rem,15vw,13rem);height:auto}
+  .scene h2 {font-size:clamp(2.6rem,6.4vw,6.3rem);letter-spacing:-.035em;line-height:1.01;margin:0;color:#f1f8fa}
+  .collection {
+    grid-template-columns: minmax(0, 1fr);
+    scroll-margin-top: -6rem;
   }
-
-  .home-process :global(.media-gallery) + .home-process__timeline {
-    margin-block-start: clamp(1.5rem, 4vw, 3rem);
+  .collection__inner {
+    max-width: 175svh;
+    padding-block: 2rem;
   }
-
-  .facts-strip {
-    padding-block: 2.5rem 0;
-  }
-
-  /* Pengantar di kiri, rel produk yang bisa digeser di kanan. */
-  .products-split {
-    display: grid;
-    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-    align-items: start;
-    gap: clamp(2rem, 5vw, 5rem);
-  }
-
-  .products-split__intro :global(.section-heading) {
-    margin-bottom: 1.5rem;
-  }
-
-  .news-grid {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: clamp(1.5rem, 3vw, 2.5rem);
-  }
-
-  .spec__grid {
-    display: grid;
-    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
-    align-items: start;
-    gap: clamp(2.5rem, 6vw, 6rem);
-  }
-
-  .spec__copy h2 {
-    max-width: 20ch;
-  }
-
-  .spec__copy .lead {
-    margin-bottom: 2rem;
-  }
-
-  /* Lembar spesifikasi: kolom yang diisi bersama buyer di pertemuan. */
-  .spec-sheet {
-    margin: 0;
-    border: var(--rule) solid var(--line);
-    border-radius: var(--radius-card);
-    background: var(--surface);
-  }
-
-  .spec-sheet > div {
-    display: grid;
-    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
-    gap: 0.5rem 1.5rem;
-    padding: 1.15rem 1.35rem 1.25rem;
-  }
-
-  .spec-sheet > div + div {
-    border-top: var(--rule) solid var(--line);
-  }
-
-  .spec-sheet dt {
-    font-stretch: var(--stretch-hull);
-    font-weight: 800;
-    font-size: var(--text-small);
-  }
-
-  .spec-sheet dd {
-    margin: 0;
-    color: var(--ink-soft);
-    font-size: var(--text-small);
-  }
-
-  .about-preview {
-    display: grid;
-    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  .collection__heading {
+    display: flex;
     align-items: center;
-    gap: clamp(2rem, 6vw, 6rem);
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: .5rem 1.5rem;
+    margin-bottom: clamp(1.4rem, 5svh, 3.5rem);
   }
-
-  .about-preview h2 {
-    max-width: 22ch;
+  .collection__heading :global(.button-link) {
+    color: #ccf4f5;
+    font-size: 1rem;
+    border-color: #a3dad780;
   }
-
-  @media (max-width: 860px) {
-    .spec__grid,
-    .products-split,
-    .about-preview,
-    .news-grid {
-      grid-template-columns: 1fr;
-    }
-
-    .spec-sheet > div {
-      grid-template-columns: 1fr;
-    }
+  .collection__heading :global(.button-link:hover) {color: white; border-color: currentColor}
+  .scene-map {
+    width:min(calc(100% - 2 * var(--gutter)), 183svh);
+    padding-block:clamp(.75rem,2.2svh,1.75rem);
+  }
+  .scene-map h2 {margin-bottom:clamp(.6rem,2vh,1.5rem)}
+  .meeting__inner {display:flex;align-items:center;flex-direction:column;text-align:center;padding-block:2rem}
+  .meeting h2 {max-width:14ch;text-wrap:balance}
+  .meeting p {font-size:var(--text-lead);max-width:42ch;margin:1.5rem auto;color:#d4e5eb}
+  .meeting :global(.button-link) {color:#062634;border-color:#c8f2f1;background:#c8f2f1}
+  .meeting__links {display:flex;align-items:center;gap:.25rem 1.75rem;margin-top:1rem}
+  .meeting__links a {display:inline-flex;align-items:center;gap:.55rem;min-height:44px;
+    padding-inline:.25rem;color:#d6e8eb;text-decoration:none}
+  .meeting__links a:is(:hover,:focus-visible) {color:white;text-decoration:underline;text-underline-offset:.22em}
+  .meeting__links span {color:#a6d3d9}
+  @media(max-width:560px) {
+    .meeting__links {flex-direction:column;gap:0}
+    .scene-map {width:calc(100% - 2rem)}
+    .scene-map :global(.locations__chart) {margin-inline:-.5rem}
+  }
+  @media(min-width:861px) and (max-height:820px) {
+    .scene-map {padding-block:.5rem}
+    .scene-map h2 {font-size:clamp(2.7rem,7.8svh,4rem);margin-bottom:.6rem}
+  }
+  @media(prefers-reduced-motion:no-preference) {
+    .seascape img {transform-origin:64% 5%;transform:translate3d(0,calc(var(--depth,0) * -8%),0) scale(calc(1.02 + var(--depth,0) * .22))}
+    .sunlight {animation:sun 14s ease-in-out infinite alternate}
+    @keyframes sun {from {transform:rotate(17deg)} to {transform:rotate(29deg)}}
+    .surface__brand {opacity:clamp(0,calc(1 - var(--travel,0) * 2),1)}
+    .surface :global(.featured) {transform:translate3d(calc(var(--travel,0) * 1.5vw),calc(var(--travel,0) * 18svh),0)}
+    .surface :global(.showcase__intro), .surface :global(.showcase__actions) {transform:translate3d(0,calc(var(--travel,0) * 9svh),0)}
+    .collection__heading {transform:translate3d(0,calc(var(--travel,0) * 7svh),0)}
+    .collection :global(.product-rail) {transform:translate3d(0,calc(var(--travel,0) * 13svh),0)}
+    .scene-map h2 {transform:translate3d(0,calc(var(--travel,0) * 7svh),0)}
+    .scene-map :global(.locations) {--approach:min(0,var(--travel,0));transform-origin:52% 47%;transform:translate3d(0,calc(var(--approach) * 16svh),0) scale(calc(1 + var(--approach) * .05))}
+    .meeting__inner {transform:translate3d(0,calc(var(--travel,0) * 22svh),0) scale(calc(1 + var(--travel,0) * .1))}
+  }
+  @media(max-width:900px) {
+    .surface :global(.showcase__inner) {padding-top:4.4rem}
+  }
+  @media(max-width:900px) and (prefers-reduced-motion:no-preference) {
+    .surface :global(.featured) {transform:translate3d(0,calc(var(--travel,0) * 10svh),0)}
+    .surface :global(.showcase__actions) {transform:translate3d(0,calc(var(--travel,0) * 15svh),0)}
   }
 </style>

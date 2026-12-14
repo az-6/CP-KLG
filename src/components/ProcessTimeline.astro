@@ -26,21 +26,27 @@ const { steps, compact = false } = Astro.props;
   .process {
     margin: 0;
     padding: 0;
-    border-top: var(--rule-heavy) solid var(--ink);
+    border-top: 1px solid var(--line);
     list-style: none;
   }
 
   .process__item {
     display: grid;
-    grid-template-columns: 4.5rem minmax(0, 1fr);
+    grid-template-columns: auto minmax(0, 1fr);
     gap: 1.25rem;
     padding-block: 1.6rem;
-    border-bottom: var(--rule) solid var(--ink);
+    border-bottom: 1px solid var(--line);
   }
 
   .process__number {
-    color: var(--hull);
-    font-size: var(--text-numeral-lg);
+    display: grid;
+    place-items: center;
+    width: 2.6rem;
+    height: 2.6rem;
+    border-radius: 50%;
+    color: #135664;
+    background: #d6eaeb;
+    font-size: 1.15rem;
   }
 
   .process h3 {
@@ -91,7 +97,7 @@ const { steps, compact = false } = Astro.props;
     }
 
     .process--plates .process__item {
-      grid-template-columns: 4.5rem minmax(0, 1fr);
+      grid-template-columns: auto minmax(0, 1fr);
       border-right: 0;
       border-bottom: 1px solid rgba(255, 255, 255, 0.35);
     }

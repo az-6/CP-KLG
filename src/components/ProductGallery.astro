@@ -206,7 +206,8 @@ const label = locale === 'en'
   .gallery__frame {
     overflow: hidden;
     aspect-ratio: 4 / 3;
-    border: var(--rule) solid var(--ink);
+    border-radius: var(--radius-card);
+    border: 1px solid var(--line);
     background: var(--paint-shade);
   }
 
@@ -219,8 +220,7 @@ const label = locale === 'en'
 
   .gallery figcaption {
     padding: 0.7rem 0.85rem;
-    border: var(--rule) solid var(--ink);
-    border-top: 0;
+    border-bottom: 1px solid var(--line);
     color: var(--ink-soft);
     font-size: var(--text-small);
   }
@@ -292,7 +292,8 @@ const label = locale === 'en'
     display: block;
     overflow: hidden;
     aspect-ratio: 1;
-    border: var(--rule) solid var(--ink);
+    border-radius: 0.5rem;
+    border: 1px solid var(--line);
     background: var(--paint-shade);
     transition: border-color 220ms var(--ease-out);
   }

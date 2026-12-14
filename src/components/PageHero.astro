@@ -1,46 +1,82 @@
 ---
+import { Image } from 'astro:assets';
+import ocean from '../assets/ocean-showcase.webp';
 import { ui, type Locale } from '../i18n';
 
 interface Props {
   locale: Locale;
   title: string;
   description: string;
-  /** Tampilkan garis pelabuhan asal di bawah judul. */
   port?: boolean;
+  scene?: 'surface' | 'midwater' | 'deep';
 }
 
-const { locale, title, description, port = true } = Astro.props;
+const { locale, title, description, port = true, scene = 'surface' } = Astro.props;
 const t = ui[locale];
 ---
 
-<section class="page-hero">
+<section class:list={['page-hero', 'hull', `page-hero--${scene}`]}>
+  {scene === 'surface' && <Image class="page-hero__water" src={ocean} alt="" widths={[640, 960, 1536]} sizes="100vw" loading="eager" />}
   <div class="container page-hero__inner">
+    <slot name="before" />
     <h1>{title}</h1>
-    {port && <p class="port-line"><span>{t.port}</span><span>{t.since}</span></p>}
     <p class="page-hero__lede">{description}</p>
+    {port && <p class="page-hero__port">{t.port} <span aria-hidden="true">·</span> {t.since}</p>}
     <slot />
   </div>
 </section>
 
 <style>
   .page-hero {
-    border-bottom: 1px solid var(--line);
-    background: linear-gradient(110deg, var(--paint), #dcecf9);
+    --water-image: none;
+    position: relative;
+    isolation: isolate;
+    overflow: clip;
+    background: #062634;
   }
-
-  .page-hero__inner {
-    padding-block: clamp(3.5rem, 8vw, 6.5rem) clamp(3rem, 6vw, 5rem);
+  .page-hero__water {
+    position: absolute;
+    z-index: -2;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 24%;
   }
-
+  .page-hero::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(90deg, #041928 5%, #041928b8 46%, #04192815), var(--water-image) center 36% / cover;
+  }
+  .page-hero--midwater { --water-image: url('../assets/midwater-school.webp'); }
+  .page-hero--deep { --water-image: url('../assets/seafloor-contours.svg'); }
+  .page-hero--deep::before { background-position: right bottom; background-size: 100% auto; background-repeat: no-repeat; }
+  .page-hero__inner { padding-block: clamp(2.5rem, 5vw, 4.75rem); }
   .page-hero h1 {
-    max-width: 22ch;
-    font-size: clamp(2.25rem, 5.2vw, 4.6rem);
+    max-width: 19ch;
+    margin-bottom: 1rem;
+    color: #f1f8fa;
+    font-size: clamp(2.45rem, 5.5vw, 5.3rem);
+    font-weight: 690;
+    line-height: 1.02;
+    overflow-wrap: anywhere;
   }
-
   .page-hero__lede {
-    max-width: 44rem;
+    max-width: 52ch;
     margin-bottom: 0;
-    color: var(--ink-soft);
+    color: #d4e5eb;
     font-size: var(--text-lead);
+  }
+  .page-hero .page-hero__port {
+    margin: 1.35rem 0 0;
+    color: #b2d8dc;
+    font-size: var(--text-small);
+  }
+  .page-hero__port span { padding-inline: 0.3rem; }
+  @media (prefers-reduced-motion: no-preference) {
+    .page-hero h1 { animation: surface-rise 350ms var(--ease-out) both; }
+    @keyframes surface-rise { from { transform: translateY(0.15em); } }
   }
 </style>

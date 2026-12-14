@@ -26,7 +26,7 @@ for (const [path, heading] of [
 
 test('mobile menu exposes navigation state', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto('/');
+  await page.goto('/produk/');
   const menu = page.locator('.menu-toggle');
   await expect(menu).toHaveAttribute('aria-expanded', 'false');
   await menu.click();
@@ -36,7 +36,7 @@ test('mobile menu exposes navigation state', async ({ page }) => {
 
 test('mobile menu clears its scroll lock at the desktop breakpoint', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto('/');
+  await page.goto('/produk/');
   const menu = page.locator('.menu-toggle');
   await menu.click();
   await expect(page.locator('body')).toHaveClass(/menu-open/);
