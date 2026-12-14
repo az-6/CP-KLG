@@ -12,6 +12,14 @@ const readEnv = (name: string) => {
   return value ? value : undefined;
 };
 
+// The GitHub verification job builds once before Playwright starts its own
+// server. Use the same fixtures for that offline build, never for Vercel.
+if (process.env.GITHUB_ACTIONS === 'true' && process.env.GITHUB_JOB === 'verify'
+    && !process.env.VERCEL && !process.env.VERCEL_ENV && !readEnv('PUBLIC_SANITY_PROJECT_ID')) {
+  process.env.PUBLIC_SANITY_PROJECT_ID = 'test1234';
+  process.env.SANITY_DATA_MODE = 'fixture';
+}
+
 const vercelProjectUrl = readEnv('VERCEL_PROJECT_PRODUCTION_URL');
 
 const site =

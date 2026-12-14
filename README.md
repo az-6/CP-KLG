@@ -4,7 +4,7 @@ Website company profile B2B statis untuk PT Katalis Lintas Global. Dibangun meng
 
 ## Menjalankan proyek
 
-Persyaratan: Node.js 22.12 atau versi lebih baru.
+Persyaratan: Node.js 22.23.4 atau versi lebih baru.
 
 ```bash
 npm ci
