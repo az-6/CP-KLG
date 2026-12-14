@@ -117,22 +117,27 @@ const productHref = product ? productPath(locale, product.slug) : routes.product
     @keyframes glint {0%,100% {background-position:100% center;opacity:.42} 50% {background-position:5% center;opacity:1}}
   }
   @media (max-width:900px) {
-    .showcase__inner { grid-template:"intro" auto "product" auto "action" auto / 1fr; gap:clamp(.8rem,2.4svh,1.6rem); padding-block:1rem 2.8rem; }
+    .showcase__inner {
+      grid-template: "intro" auto "product" auto "action" auto / 1fr;
+      gap: 1rem;
+      min-height: 0;
+      padding-block: 1.5rem 2rem;
+    }
     .showcase h1 { font-size:clamp(2.35rem,7vw,4.1rem); margin-bottom:.6rem; }
     .showcase__intro p {font-size:1rem}
     .featured {width:min(100%,32rem);justify-self:center}
     .featured__link {gap:.7rem}
-    .showcase__actions {margin:0}
+    .showcase__actions {margin-block-start:.5rem}
   }
   @media (max-width:460px) {
     .showcase__actions {display:grid;grid-template-columns:1fr}
     .showcase__actions :global(.button-link) {min-height:2.8rem}
   }
-  @media (max-width:600px) and (max-height:680px) {
-    .showcase__inner {gap:.55rem;padding-block:.5rem}
+  @media (max-width:380px) {
+    .showcase__inner {gap:.75rem}
     .showcase h1 {font-size:clamp(1.85rem,7.5vw,2.4rem);margin-bottom:.45rem}
     .showcase__intro p {font-size:.875rem;line-height:1.4}
-    .featured {max-width:min(78vw,30svh)}
+    .featured {max-width:13rem}
     .featured__link {gap:.35rem}
     .showcase__actions {display:flex;gap:.4rem}
     .showcase__actions :global(.button-link) {min-height:44px;font-size:.79rem;padding:.45rem .65rem}

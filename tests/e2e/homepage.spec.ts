@@ -38,3 +38,46 @@ test('reduced motion and fragment links keep the branch details available', asyn
   await page.getByRole('button',{name:'Padang',exact:true}).click();
   await expect(page.locator('#locations-title-padang')).toBeVisible();
 });
+
+test.describe('mobile underwater journey', () => {
+  test.use({ isMobile: true, hasTouch: true });
+
+  for (const [path, width, height] of [['/', 390, 760], ['/en/', 360, 640]] as const) {
+    test(`keeps the hero and products in flow while the ocean moves at ${path}`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await page.goto(path);
+      await page.evaluate(async () => { await document.fonts.ready; });
+
+      const spacing = () => page.evaluate(() => {
+        const bounds = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
+        const actions = bounds('.showcase__actions');
+        const products = bounds('#products-title');
+        return {
+          logoToIntro: bounds('.showcase h1').top - bounds('.surface__brand img').bottom,
+          captionToActions: actions.top - bounds('.featured__caption').bottom,
+          actionsToProducts: products.top - actions.bottom,
+          productsTop: products.top + scrollY,
+        };
+      });
+      const ocean = page.locator('.seascape img');
+      const backgroundPosition = () => ocean.evaluate(img => getComputedStyle(img).transform);
+      const initialPosition = await backgroundPosition();
+      const initial = await spacing();
+      expect.soft(initial.logoToIntro).toBeGreaterThanOrEqual(12);
+      expect.soft(initial.logoToIntro).toBeLessThanOrEqual(40);
+      expect.soft(initial.captionToActions).toBeGreaterThanOrEqual(16);
+      expect.soft(initial.actionsToProducts).toBeLessThanOrEqual(80);
+
+      await page.evaluate(() => scrollTo({ top: 220, behavior: 'instant' }));
+      await expect.poll(backgroundPosition).not.toBe(initialPosition);
+      expect.soft(Math.abs((await spacing()).actionsToProducts - initial.actionsToProducts)).toBeLessThan(2);
+
+      await page.setViewportSize({ width, height: height + 74 });
+      expect.soft(Math.abs((await spacing()).productsTop - initial.productsTop)).toBeLessThan(2);
+      await expect(page.locator('.ocean-window')).toBeInViewport({ ratio: .98 });
+
+      await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
+      await expect.poll(backgroundPosition).toBe(initialPosition);
+    });
+  }
+});

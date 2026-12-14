@@ -156,19 +156,24 @@ const galleryProducts = featured
     .sunlight {animation:sun 14s ease-in-out infinite alternate}
     @keyframes sun {from {transform:rotate(17deg)} to {transform:rotate(29deg)}}
     .surface__brand {opacity:clamp(0,calc(1 - var(--travel,0) * 2),1)}
-    .surface :global(.featured) {transform:translate3d(calc(var(--travel,0) * 1.5vw),calc(var(--travel,0) * 18svh),0)}
-    .surface :global(.showcase__intro), .surface :global(.showcase__actions) {transform:translate3d(0,calc(var(--travel,0) * 9svh),0)}
-    .collection__heading {transform:translate3d(0,calc(var(--travel,0) * 7svh),0)}
-    .collection :global(.product-rail) {transform:translate3d(0,calc(var(--travel,0) * 13svh),0)}
     .scene-map h2 {transform:translate3d(0,calc(var(--travel,0) * 7svh),0)}
     .scene-map :global(.locations) {--approach:min(0,var(--travel,0));transform-origin:52% 47%;transform:translate3d(0,calc(var(--approach) * 16svh),0) scale(calc(1 + var(--approach) * .05))}
     .meeting__inner {transform:translate3d(0,calc(var(--travel,0) * 22svh),0) scale(calc(1 + var(--travel,0) * .1))}
   }
-  @media(max-width:900px) {
-    .surface :global(.showcase__inner) {padding-top:4.4rem}
+  @media (width > 900px) and (prefers-reduced-motion: no-preference) {
+    .surface :global(.featured) {transform:translate3d(calc(var(--travel,0) * 1.5vw),calc(var(--travel,0) * 18svh),0)}
+    .surface :global(.showcase__intro), .surface :global(.showcase__actions) {transform:translate3d(0,calc(var(--travel,0) * 9svh),0)}
+    .collection__heading {transform:translate3d(0,calc(var(--travel,0) * 7svh),0)}
+    .collection :global(.product-rail) {transform:translate3d(0,calc(var(--travel,0) * 13svh),0)}
   }
-  @media(max-width:900px) and (prefers-reduced-motion:no-preference) {
-    .surface :global(.featured) {transform:translate3d(0,calc(var(--travel,0) * 10svh),0)}
-    .surface :global(.showcase__actions) {transform:translate3d(0,calc(var(--travel,0) * 15svh),0)}
+  @media (max-width: 900px) {
+    .ocean-home { --scene-space: 100svh; }
+    /* The sticky backdrop covers the screen in both browser toolbar states. */
+    .ocean-window { height: 100lvh; margin-bottom: -100lvh; }
+    .surface, .collection { min-height: 0; }
+    .surface__brand { position: static; padding-top: 1.25rem; }
+    .collection { padding-block: 1.5rem 2rem; }
+    .collection__inner { max-width: none; padding-block: 0; }
+    .collection__heading { margin-bottom: 1.5rem; }
   }
 </style>
