@@ -1,161 +1,236 @@
-import { createFishRenderer, type Species } from './fish-renderer';
+import { createFishRenderer, type FishPose, type Species } from './fish-renderer';
 
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(value, max));
-const smooth = (from: number, to: number, rate: number, dt: number) =>
-  from + (to - from) * (1 - Math.exp(-rate * dt));
+const smooth = (value: number, target: number, rate: number, dt: number) =>
+  value + (target - value) * (1 - Math.exp(-rate * dt));
+
+// Horizontal radius, depth radius and speed are fractions of the viewport width.
+// The silver school turns beyond the edge, the two larger fish bank in view.
+const routes = {
+  silver:    { center: .50, radius: .59, reach: .19, speed: .038, depth: .80, beat: 6.6 },
+  yellowfin: { center: .50, radius: .41, reach: .14, speed: .032, depth: .62, beat: 4.8 },
+  butterfly: { center: .73, radius: .20, reach: .09, speed: .014, depth: .67, beat: 6.1 },
+};
+
+// Stagger the shoal in three dimensions. Spacing is relative to body length.
+const formation = [
+  { lag: 0, rise: 0, distance: .02, size: .95 },
+  { lag: .63, rise: .56, distance: .09, size: .84 },
+  { lag: .94, rise: -.44, distance: -.04, size: 1 },
+  { lag: 1.57, rise: .19, distance: -.03, size: .91 },
+  { lag: 1.92, rise: .84, distance: .07, size: .76 },
+  { lag: 2.32, rise: -.58, distance: .04, size: .85 },
+  { lag: 2.9, rise: .03, distance: .11, size: .78 },
+];
+
+function createSwimmer(type: Species, index: number, member = { lag: 0, rise: 0, distance: 0, size: 1 }) {
+  return {
+    type, member, x: 0, y: 0, yaw: 0, pitch: 0, bank: 0, turn: 0,
+    length: 0, depth: 0, effort: 0, visibility: 1,
+    phase: index * 2.37, offset: index * 1.73,
+  };
+}
+
+function ease(value: number) {
+  const t = clamp(value, 0, 1);
+  return t * t * (3 - 2 * t);
+}
+
+// Keep one continuous background behind the headings, map and meeting area.
+// Only the hero controls and opaque product photos need local dimming.
+type Region = { box: DOMRect; fade: number };
+function visibility(fish: FishPose, x: number, y: number, regions: Region[], descent: number) {
+  let light = 1 - .48 * ease(descent / .4);
+  for (const { box, fade } of regions) {
+    const dx = Math.max(box.left - x, x - box.right, 0);
+    const dy = Math.max(box.top - y, y - box.bottom, 0);
+    const clearance = Math.hypot(dx, dy) / (fade + fish.length * .24);
+    light = Math.min(light, .14 + .86 * ease(clearance));
+  }
+  return light;
+}
 
 export function animateSchool(layer: HTMLElement) {
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
-  const mouse = matchMedia('(any-hover: hover) and (any-pointer: fine)');
-  const conserve = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
-  if (conserve) return;
+  const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
+  if (saveData) return;
 
   const canvas = layer.querySelector('canvas')!;
   const windowLayer = layer.parentElement!;
-  const fish = Array.from(layer.querySelectorAll<HTMLImageElement>('[data-fish]'), (image, i) => {
+  const journey = layer.closest('[data-ocean-journey]')!;
+  const content = journey.querySelectorAll<HTMLElement>(
+    '.surface__brand, .showcase__intro, .showcase__actions, .featured__caption, [data-rail-track]',
+  );
+  const intro = journey.querySelector<HTMLElement>('.showcase__intro');
+  const caption = journey.querySelector<HTMLElement>('.featured__caption');
+  const actions = journey.querySelector<HTMLElement>('.showcase__actions');
+  const stacked = matchMedia('(max-width: 900px)');
+  const tracks = Array.from(layer.querySelectorAll<HTMLImageElement>('[data-fish]'), (image, index) => {
     const type = image.dataset.fish as Species;
-    const direction = i === 1 ? 1 : -1;
+    const route = routes[type];
     return {
-      image, type, direction, depth: Number(image.dataset.depth),
-      x: image.offsetLeft / layer.clientWidth, y: image.offsetTop / layer.clientHeight,
-      length: image.offsetWidth, lane: image.offsetTop / layer.clientHeight,
-      yaw: direction === 1 ? Math.PI - .25 : .18, pitch: 0, bank: 0,
-      turn: 0, speed: 0, phase: i * 1.75, effort: 24, offset: i * 2.37,
+      type, image, route, angle: 0, lane: 0, length: 0, offset: 2.4 * index,
+      swimmers: type === 'silver'
+        ? formation.map((member, i) => createSwimmer(type, i, member))
+        : [createSwimmer(type, index)],
     };
   });
-  type Fish = typeof fish[number];
-  let width = layer.clientWidth;
-  let height = layer.clientHeight;
-  let frame = 0, previous = 0, time = 0;
-  let inView = true;
+  const fish = tracks.flatMap(track => track.swimmers);
+  const skin = layer.querySelector<HTMLImageElement>('[data-fish="silver"]')!;
+  let width = 0, height = 0;
+  let previous = 0, frame = 0, time = 0;
   let renderer: ReturnType<typeof createFishRenderer>;
-  let pointer: { x: number; y: number; since: number; last: number; follower: Fish } | undefined;
-
-  function paint() {
-    if (renderer) {
-      const depth = Number(windowLayer.style.getPropertyValue('--depth'));
-      renderer(fish, width, height, 1 - .88 * depth);
-      return;
-    }
-    for (const f of fish) {
-      const flip = Math.cos(f.yaw) < 0 ? -1 : 1;
-      const dx = f.x * width - f.image.offsetLeft;
-      const dy = f.y * height - f.image.offsetTop;
-      f.image.style.transform = `translate3d(${dx}px, ${dy}px, 0) translate(-50%, -50%) scaleX(${flip}) rotate(${-f.pitch}rad)`;
-    }
-  }
+  let inView = true;
+  let layoutChanged = true;
+  let regions: Region[] = [];
+  let descent = 0;
+  let pointerX = 0;
+  let current = 0;
 
   function measure() {
+    const first = !width || !height;
     width = layer.clientWidth;
     height = layer.clientHeight;
     if (!width || !height) return;
     const ratio = Math.min(devicePixelRatio, 2, Math.sqrt(2000000 / (width * height)));
-    canvas.width = Math.round(width * ratio);
-    canvas.height = Math.round(height * ratio);
-    for (const f of fish) {
-      f.length = f.image.offsetWidth;
-      const lane = f.image.offsetTop / height;
-      f.y = clamp(f.y + lane - f.lane, .06, .94);
-      f.lane = lane;
-    }
-    paint();
-  }
-
-  const forgetPointer = () => { pointer = undefined; };
-  window.addEventListener('scroll', forgetPointer, { passive: true });
-  window.addEventListener('blur', forgetPointer);
-  document.addEventListener('pointerout', event => { if (!event.relatedTarget) forgetPointer(); });
-  window.addEventListener('pointermove', event => {
-    if (!inView || !mouse.matches || event.pointerType !== 'mouse' || motion.matches) return;
-    const x = event.clientX;
-    const y = event.clientY - layer.getBoundingClientRect().top;
-    const distance = (f: Fish) => Math.hypot(f.x * width - x, f.y * height - y);
-    const follower = pointer?.follower ?? fish.reduce((a, b) => distance(a) < distance(b) ? a : b);
-    const now = performance.now();
-    pointer = { x, y, follower, since: pointer?.since ?? now, last: now };
-  }, { passive: true });
-
-  function swim(f: Fish, dt: number, now: number) {
-    const reef = f.type === 'butterfly';
-    const tuna = f.type === 'yellowfin';
-    const cruise = clamp(width * .031, 19, 45) * (tuna ? 1 : reef ? .68 : .94 - f.depth * .35);
-    const margin = Math.min(width * .4, f.length * .46 + cruise * .85);
-    const x = f.x * width;
-    if (x < margin) f.direction = 1;
-    if (x > width - margin) f.direction = -1;
-
-    const drift = Math.sin(time * .34 + f.offset);
-    const excursion = Math.min(height * .075, cruise * (reef ? .95 : .58));
-    let targetY = f.lane * height + excursion * drift;
-    let direction = f.direction;
-    let pace = 1 + .09 * Math.sin(time * .87 + f.offset);
-
-    if (pointer?.follower === f && now - pointer.since > 170) {
-      const dx = clamp(pointer.x, margin, width - margin) - x;
-      if (Math.abs(dx) > .32 * f.length) direction = Math.sign(dx);
-      targetY = clamp(pointer.y + (pointer.y > height / 2 ? -48 : 48), .09*height, .91*height);
-      const distance = Math.hypot(dx, targetY - f.y * height);
-      pace = clamp(distance / (f.length * .82), .44, 1.65);
-      if (distance < f.length * .38) {
-        f.direction = direction;
-        forgetPointer();
+    const pixelsWide = Math.round(width * ratio);
+    const pixelsHigh = Math.round(height * ratio);
+    if (canvas.width !== pixelsWide) canvas.width = pixelsWide;
+    if (canvas.height !== pixelsHigh) canvas.height = pixelsHigh;
+    // On phones, anchor the starting depths to gaps in the hero. Work in
+    // document space so showing the browser toolbar doesn't drag the fish.
+    const start = journey.getBoundingClientRect().top;
+    const lanes = stacked.matches && actions && caption && intro ? {
+      silver: intro.getBoundingClientRect().bottom - start + 18,
+      butterfly: caption.getBoundingClientRect().top - start + 8,
+      yellowfin: actions.getBoundingClientRect().bottom - start + 28,
+    } : undefined;
+    for (const track of tracks) {
+      track.length = track.image.offsetWidth;
+      track.lane = Math.min(.91, (lanes?.[track.type] ?? track.image.offsetTop) / height);
+      if (first) {
+        const { center, radius } = track.route;
+        track.angle = Math.acos(clamp((track.image.offsetLeft / width - center) / radius, -1, 1));
       }
     }
+    layoutChanged = true;
+    if (!frame) sync();
+  }
 
-    // A spring turns the nose through depth. Its horizontal projection also
-    // determines forward travel, so the fish slows into a turn and glides out.
-    const angle = .19 + .14 * Math.sin(time * .47 + f.offset);
-    const targetYaw = direction < 0 ? angle : Math.PI - angle;
-    const response = reef ? 3.6 : tuna ? 2.65 : 3.1;
-    const error = f.yaw - targetYaw;
-    const impulse = f.turn + response * error;
-    const decay = Math.exp(-response * dt);
-    f.yaw = targetYaw + (error + impulse * dt) * decay;
-    f.turn = (f.turn - response * impulse * dt) * decay;
-    const lift = clamp((targetY - f.y * height) / (cruise * 2), -.46, .46);
-    f.pitch = smooth(f.pitch, lift, 2.7, dt);
-    f.bank = smooth(f.bank, -.19 * f.turn + .065 * Math.sin(f.phase * .54), 3, dt);
-    f.speed = smooth(f.speed, cruise * pace, 2.25, dt);
-    const activity = f.speed / cruise + .28 * Math.abs(f.turn);
-    f.phase += dt * (reef ? 5.4 : tuna ? 3.3 : 4.2) * (.45 + .55 * activity);
-    f.effort = (reef ? 15 : 23) * (.65 + .35 * activity);
-    const stride = f.speed * dt * (1 + .04 * Math.sin(2 * f.phase));
-    f.x -= Math.cos(f.yaw) * Math.cos(f.pitch) * stride / width;
-    f.y += Math.sin(f.pitch) * stride / height;
+  function measureContent() {
+    const top = layer.getBoundingClientRect().top;
+    regions = Array.from(content, el => {
+      const box = el.getBoundingClientRect();
+      box.y -= top;
+      // Begin fading before the leading edge of a product card crosses a fish.
+      return { box, fade: el.hasAttribute('data-rail-track') ? 128 : 16 };
+    });
+    layoutChanged = false;
+  }
+
+  function swim(track: typeof tracks[number], dt: number, descent: number) {
+    const { route, length, lane, swimmers, offset } = track;
+    const { center, radius, reach, speed } = route;
+    const pulse = Math.sin(time * .62 + offset) + .45 * Math.sin(time * 1.23 + offset);
+    const pace = speed * (1 + .14 * pulse) + current * .002;
+    // Parameterize the ellipse by distance so the fish keeps swimming through
+    // the ends of the arc, even when its projected horizontal speed is zero.
+    const tangent = Math.hypot(radius * Math.sin(track.angle), reach * Math.cos(track.angle));
+    const rate = pace / tangent;
+    track.angle += dt * rate;
+    const reef = track.type === 'butterfly';
+    const lift = Math.min(height * .057, length * (reef ? .85 : .36), stacked.matches ? 10 : Infinity);
+    const bobRate = reef ? .77 : .49;
+    const heave = length * (reef ? .115 : .055);
+
+    for (const f of swimmers) {
+      const lag = f.member.lag * length / (width * radius);
+      const a = track.angle - lag;
+      const sin = Math.sin(a), cos = Math.cos(a);
+      const sway = Math.sin(3 * a + offset);
+      const approach = sin + .13 * sway;
+      f.depth = route.depth + f.member.distance - .115 * approach;
+      f.length = length * f.member.size / (1 + 1.65 * (f.depth - .48));
+      f.x = center + radius * cos;
+
+      const undulation = 4 * a + offset;
+      const bob = time * bobRate + f.offset;
+      const rise = f.member.rise * length;
+      f.y = lane + (lift * Math.sin(undulation) + heave * Math.sin(bob) - rise) / height;
+      f.y -= descent * (.10 + .21 * (1 - f.depth));
+
+      // Align the nose to the 3D tangent. Curvature controls the bank and the
+      // lag of the caudal fin, not just the projected left/right direction.
+      const dx = -radius * sin;
+      const dz = reach * (cos + .39 * Math.cos(3 * a + offset));
+      const yaw = Math.atan2(dz, -dx);
+      const change = yaw - f.yaw;
+      const angularSpeed = dt ? Math.atan2(Math.sin(change), Math.cos(change)) / dt : 0;
+      f.turn = smooth(f.turn, clamp(angularSpeed, -1.2, 1.2), 4, dt);
+      f.yaw = yaw;
+      const verticalSpeed = 4 * lift * Math.cos(undulation) * rate
+        + heave * Math.cos(bob) * bobRate;
+      f.pitch = Math.atan2(verticalSpeed, width * Math.hypot(dx, dz) * rate);
+      f.bank = -.34 * f.turn + .07 * Math.sin(bob + a);
+
+      // Short bursts of propulsion alternate with quieter glides.
+      const drive = .72 + .17 * pulse + .21 * Math.abs(f.turn);
+      f.phase += dt * route.beat * (.58 + .56 * drive + .05 * Math.sin(f.offset));
+      f.effort = (reef ? 19 : 34) * drive;
+      const light = visibility(f, f.x * width, f.y * height, regions, descent);
+      // A swipe can cross an entire fade in one frame. Ease back into view
+      // more slowly so a narrow gap between controls never produces a flash.
+      f.visibility = time ? smooth(f.visibility, light, light < f.visibility ? 6 : 3.5, dt) : light;
+    }
   }
 
   function draw(now: number) {
-    const dt = previous ? clamp((now - previous) / 1000, 0, .06) : 0;
+    frame = 0;
+    if (!renderer || !width || !height) return;
+    const dt = previous ? clamp((now - previous) / 1000, 0, .08) : 0;
     previous = now;
     time += dt;
-    if (pointer && now - pointer.last > 4000) forgetPointer();
-    for (const f of fish) swim(f, dt, now);
-    paint();
+    if (layoutChanged) measureContent();
+    const targetDepth = Number(windowLayer.style.getPropertyValue('--depth'));
+    descent = time ? smooth(descent, targetDepth, 9, dt) : targetDepth;
+    current = smooth(current, pointerX, 1.6, dt);
+    for (const track of tracks) swim(track, dt, descent);
+    renderer(fish, width, height, 1 - .88 * descent, time);
+    if (!layer.hasAttribute('data-model')) layer.setAttribute('data-model', '');
     frame = requestAnimationFrame(draw);
   }
+
   function sync() {
     cancelAnimationFrame(frame);
+    frame = 0;
     previous = 0;
-    forgetPointer();
-    if (!inView || document.hidden) return;
-    paint();
-    if (!motion.matches) frame = requestAnimationFrame(draw);
+    pointerX = 0;
+    if (!renderer || !inView || document.hidden || motion.matches) {
+      layer.removeAttribute('data-model');
+      return;
+    }
+    layoutChanged = true;
+    frame = requestAnimationFrame(draw);
   }
 
-  const skin = fish.find(f => f.type === 'silver')!.image;
   function initialize() {
     renderer = createFishRenderer(canvas, skin);
-    layer.toggleAttribute('data-model', Boolean(renderer));
     sync();
   }
   canvas.addEventListener('webglcontextlost', event => {
     event.preventDefault();
     renderer = undefined;
-    layer.removeAttribute('data-model');
     sync();
   });
   canvas.addEventListener('webglcontextrestored', initialize);
-  new ResizeObserver(measure).observe(layer);
+  const resize = new ResizeObserver(measure);
+  resize.observe(layer);
+  content.forEach(el => resize.observe(el));
+  window.addEventListener('scroll', () => { layoutChanged = true; }, { passive: true });
+  window.addEventListener('pointermove', event => {
+    if (event.pointerType === 'mouse' && width) pointerX = event.clientX / width - .5;
+  }, { passive: true });
+  document.addEventListener('pointerout', event => { if (!event.relatedTarget) pointerX = 0; });
   new IntersectionObserver(([entry]) => {
     inView = entry.isIntersecting;
     sync();
@@ -163,6 +238,5 @@ export function animateSchool(layer: HTMLElement) {
   motion.addEventListener('change', sync);
   document.addEventListener('visibilitychange', sync);
   measure();
-  sync();
-  skin.decode().then(initialize, () => { /* The remaining fish can still swim. */ });
+  skin.decode().then(initialize, () => { /* Keep the still composition. */ });
 }

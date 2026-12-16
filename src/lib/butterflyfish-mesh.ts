@@ -14,8 +14,8 @@ export function butterflyfishMesh() {
   // Dorsal and anal fins sweep along the back and belly into pointed tips.
   const rays = [
     [-115, 50, 69], [-90, 70, 98], [-55, 79, 112], [-10, 88, 119],
-    [32, 78, 117], [70, 63, 110], [103, 36, 100], [128, 16, 87],
-    [143, 46, 75], [150, 59, 64],
+    [32, 78, 117], [70, 63, 108], [103, 36, 98], [116, 25, 90],
+    [128, 16, 79], [139, 31, 66], [144, 44, 55],
   ];
   for (const side of [-1, 1]) {
     loft(rays.length, 16, 1, (i, a) => {
@@ -23,17 +23,19 @@ export function butterflyfishMesh() {
       const y = base + (tip - base) * (1 + Math.cos(a)) / 2;
       return [x, side === 1 ? y : -y * .89, 2.2 * Math.sin(a)];
     });
-    fin([[-94,-61,-5,27*side,2],[-81,-28,-12,41*side,2],
-      [-57,-7,-22,51*side,1.4],[-28,-14,-29,57*side,.5]], 2, side);
+    fin([[-94,-61,-5,27*side,2],[-85,-29,-8,39*side,2],
+      [-70,-10,-16,52*side,1.6],[-53,-5,-22,61*side,1.2],
+      [-35,-10,-29,68*side,.8],[-22,-16,-32,70*side,.4]], 2, side);
     fin([[-86,-52,-57,14*side,2],[-69,-32,-85,21*side,1],
       [-35,-31,-112,29*side,.6]], 2, side);
     for (const [material,radius,offset] of [[3,10,0],[4,8,2],[5,5.8,4]]) {
       ellipsoid([-128,13,side*(skin(-128,13)+offset)], [radius,radius,3], material);
     }
   }
-  loft(8, 20, 1, (i, a) => {
-    const [x, radius] = [[132,13],[148,19],[161,31],[179,46],[190,49],[198,39],[204,23],[206,4]][i];
-    return [x,-6+radius*Math.cos(a),2.5*Math.sin(a)];
+  const tail = [[132,13],[148,18],[161,30],[174,42],[185,48],[194,47],[201,38],[206,24],[208,4]];
+  loft(tail.length, 20, 1, (i, a) => {
+    const [x, radius] = tail[i];
+    return [x,-6+radius*Math.cos(a),(3 - .25*i)*Math.sin(a)];
   });
   return finish();
 }

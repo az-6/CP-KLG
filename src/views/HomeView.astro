@@ -110,8 +110,26 @@ const galleryProducts = featured
   .seascape,.seascape::after {position:absolute;inset:0;pointer-events:none}
   .seascape img {width:100%;height:100%;object-fit:cover;object-position:65% 25%;opacity:var(--ocean-light,.94)}
   .seascape::after {content:'';background:linear-gradient(90deg,#031420a1,transparent 78%),linear-gradient(0deg,#041a28bd,transparent 57%)}
-  .sunlight {position:absolute;inset:-22% 0 -10% 45%;opacity:var(--ocean-light,.94);transform-origin:58% 0;
-    background:radial-gradient(ellipse 9% 88% at 52% 0%,#b5ebff69,transparent),radial-gradient(ellipse 6% 72% at 28% 0%,#a5eaff50,transparent)}
+  .sunlight {
+    position: absolute;
+    inset: 0;
+    opacity: var(--ocean-light, .94);
+    mask-image: linear-gradient(to bottom, #000, #000a 32%, transparent 87%);
+  }
+  .sunlight::before, .sunlight::after {
+    content: '';
+    position: absolute;
+    inset: -15% -15% -20% 0;
+    transform-origin: 80% 0;
+    background: conic-gradient(from 180deg at 80% 0,
+      transparent 4deg, #c0f7ff17 10deg, transparent 16deg,
+      #90efff2a 24deg, transparent 27deg, #bef6ff19 31deg,
+      transparent 35deg, #b5edff16 46deg, transparent 52deg);
+  }
+  .sunlight::after {
+    transform: rotate(12deg);
+    opacity: .55;
+  }
   .scene {position:relative;min-height:var(--scene-space);display:grid;align-content:center;padding-block:1rem}
   .surface {display:block;padding:0}
   .surface__brand {
@@ -191,8 +209,12 @@ const galleryProducts = featured
   }
   @media(prefers-reduced-motion:no-preference) {
     .seascape img {transform-origin:64% 5%;transform:translate3d(0,calc(var(--depth,0) * -8%),0) scale(calc(1.02 + var(--depth,0) * .22))}
-    .sunlight {animation:sun 14s ease-in-out infinite alternate}
-    @keyframes sun {from {transform:rotate(17deg)} to {transform:rotate(29deg)}}
+    .sunlight::before {animation:refract 13s ease-in-out infinite alternate}
+    .sunlight::after {animation:refract 19s -8s ease-in-out infinite alternate-reverse}
+    @keyframes refract {
+      from {transform:rotate(-6deg) scaleX(.91);opacity:.52}
+      to {transform:rotate(9deg) scaleX(1.04);opacity:.95}
+    }
     .surface__brand img {opacity:clamp(0,calc(1 - var(--travel,0) * 2),1)}
   }
   @media (width > 900px) and (prefers-reduced-motion: no-preference) {

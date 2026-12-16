@@ -12,33 +12,62 @@ attribute float fin;
 uniform vec4 pose; // yaw, pitch, roll, tail phase
 uniform vec4 placement; // normalized screen coordinates and projection scale
 uniform vec3 swim; // distance, turn rate, effort
+uniform mediump int kind;
+uniform float time, daylight;
+uniform vec2 viewport;
 varying vec3 local, surface;
 varying vec2 texcoord;
 mat2 rotate(float a) {
   return mat2(cos(a), sin(a), -sin(a), cos(a));
 }
 void main() {
+  // Suspended particles catch light at different depths. Wrap the field a
+  // little outside the viewport so each point drifts in and out smoothly.
+  if (kind == 3) {
+    float depth = position.z;
+    vec2 flow = vec2(1.8*time + 6.*sin(.26*time + position.y*16.), -2.5*time);
+    vec2 drift = flow * (.38 + depth) / viewport;
+    drift.y += (1. - daylight) * (.07 + .17*depth);
+    vec2 location = 2.04 * (fract(position.xy + drift) - .5);
+    gl_Position = vec4(location, .95, 1.);
+    gl_PointSize = (1.3 + 2.1*depth*depth) * placement.z;
+    float beam = exp(-3.8*pow(abs(location.x - .43*location.y - .39),2.));
+    texcoord = vec2(depth, (.2 + .8*beam) * (.72 + .28*sin(time*.73 + position.x*39.)));
+    return;
+  }
   vec3 p = position, n = normal;
-  // A wave travels from the shoulder to the caudal peduncle. The tail trails a turn.
-  float t = clamp((p.x + 116.) / 320., 0., 1.);
-  float stroke = pose.w - 3.7*t;
-  float sweep = swim.z * sin(stroke) + swim.y * 31.;
-  float slope = (2.*t*sweep - 3.7*t*t*swim.z*cos(stroke)) / 320.;
-  p.z += t*t*sweep;
-  p.x -= .5*t*t*t*sweep*sweep / 240.;
-  n.x -= n.z*slope;
-  float flap = abs(fin)*max(0.,abs(position.z)-26.);
-  p.y += flap * (.31*sin(pose.w*.72+fin*.28) - .18*fin*swim.y);
-  p.z += flap * fin * .15*cos(pose.w*.72);
+  // The tuna's stiff forebody transfers most of its stroke to the tail.
+  // The smaller fish bend farther forward along the spine.
+  float root = kind == 1 ? -40. : -100.;
+  float hinge = kind == 0 ? 116. : 140.;
+  float span = hinge - root;
+  float t = clamp((p.x - root) / span, 0., 1.);
+  float wave = pose.w - 2.35*t;
+  float bend = swim.z * sin(wave) + swim.y * 26.;
+  float slope = (2.*t*bend - 2.35*t*t*swim.z*cos(wave)) / span;
+  // Rotate the caudal fin as a unit with a delayed change of incidence.
+  float tail = max(0., p.x - hinge);
+  float angle = atan(slope) + smoothstep(0., 20., tail) * .30*sin(wave - 1.1);
+  vec2 crossSection = rotate(angle) * vec2(tail, p.z);
+  p.x += crossSection.x - tail - .6*t*t*t*bend*bend/span;
+  p.z = crossSection.y + t*t*bend;
+  n.xz = rotate(angle) * n.xz;
+  // The paired pectorals paddle on a slower beat and spread on the outside of a turn.
+  float spanwise = max(0., abs(position.z) - 27.);
+  float paddle = (kind == 2 ? .60 : .17) * sin(pose.w*.69 + fin*.22 - spanwise*.018);
+  float feather = paddle - .3*fin*swim.y;
+  p.y += abs(fin)*spanwise*sin(feather);
+  p.z += fin*spanwise*(cos(feather) - 1.);
+  n.yz = rotate(-fin*feather) * n.yz;
+  p.xz = rotate(.018*sin(pose.w + .45)) * p.xz;
   p.yz = rotate(pose.z) * p.yz;
   n.yz = rotate(pose.z) * n.yz;
   p.xy = rotate(pose.y) * p.xy;
   n.xy = rotate(pose.y) * n.xy;
   p.xz = rotate(-pose.x) * p.xz;
   n.xz = rotate(-pose.x) * n.xz;
-  float w = 1. - p.z/850.;
-  // Non-overlapping depth ranges keep the nearer animal solid even in a turn.
-  gl_Position = vec4(placement.xy*w + p.xy*placement.zw, (swim.x*1.3-.68-p.z*.00065)*w, w);
+  float w = 1. - p.z/(1450. + 1400.*swim.x);
+  gl_Position = vec4(placement.xy*w + p.xy*placement.zw, (swim.x*1.6-.9-p.z*.0004)*w, w);
   local = position;
   texcoord = uv;
   surface = n;
@@ -47,9 +76,12 @@ void main() {
 const fragmentSource = `
 precision highp float;
 uniform sampler2D skin;
-uniform int kind;
+uniform mediump int kind;
 uniform vec3 swim;
 uniform float daylight;
+uniform float time;
+uniform float visibility;
+uniform vec4 placement;
 varying vec3 local, surface;
 varying vec2 texcoord;
 vec3 tunaColor(vec2 material, vec3 n) {
@@ -87,8 +119,8 @@ vec3 reefColor(vec3 n, float sheen) {
   float x = local.x, y = local.y;
   vec3 blue = vec3(.04,.16,.27);
   vec3 rim = vec3(.29,.78,.88);
-  vec3 gold = mix(vec3(1.24,.54,.045), vec3(1.32,.87,.17), smoothstep(-75.,55.,y));
-  vec3 color = mix(gold, vec3(.98,.94,.72), (1.-smoothstep(-115.,70.,x))*.65);
+  vec3 gold = mix(vec3(.82,.43,.085), vec3(.97,.78,.29), smoothstep(-75.,55.,y));
+  vec3 color = mix(gold, vec3(.92,.9,.70), (1.-smoothstep(-115.,70.,x))*.72);
   // Diagonal striations follow the curved flank, bending around the lateral line.
   float stripe = .32*x + .22*abs(y+.08*x);
   color *= .94 + .06*cos(stripe);
@@ -115,6 +147,13 @@ vec3 reefColor(vec3 n, float sheen) {
 }
 
 void main() {
+  if (kind == 3) {
+    float radius = length(gl_PointCoord - .5);
+    float glow = 1. - smoothstep(.03,.5,radius);
+    float opacity = glow * texcoord.y * (.08 + .21*daylight) * (.52 + .48*texcoord.x);
+    gl_FragColor = vec4(vec3(.68,.92,.98)*opacity, opacity);
+    return;
+  }
   vec3 n = normalize(surface);
   if (n.z < 0.) n = -n;
   vec3 light = normalize(vec3(-.35,.8,.55));
@@ -129,11 +168,20 @@ void main() {
     if (color.a < .32) discard;
     lit = color.rgb*(.76+.3*max(dot(n,light),0.)) + vec3(.1,.16,.18)*sheen;
   }
-  // Water absorbs contrast and warm wavelengths. The fish itself stays opaque.
-  vec3 water = mix(vec3(.025,.115,.17), vec3(.05,.24,.32), daylight);
-  vec3 transmission = exp(-vec3(1.45,1.19,.91)*swim.x);
-  lit *= mix(vec3(.58,.76,.83),vec3(1.),daylight);
-  gl_FragColor = vec4(mix(water,lit,transmission),1.);
+  // The brightest shaft enters from above the right shoulder of the scene.
+  // Its reflections move along the back, leaving the underside in blue shadow.
+  float ray = placement.x - .43*placement.y;
+  float sun = exp(-3.2*pow(abs(ray-.39), 2.)) * daylight;
+  float ripple = sin(local.x*.038 + local.y*.018 + time*1.4 + ray*16.);
+  float caustic = smoothstep(.56,1.,ripple) * max(0., n.y);
+  lit *= .83 + .17*sun + .34*sun*caustic;
+  lit += vec3(.15,.25,.29) * sun * pow(1.-abs(n.z), 3.) * max(0., n.y);
+  // Attenuate reds with distance and scatter ambient light back into the silhouette.
+  vec3 water = mix(vec3(.02,.095,.145), vec3(.044,.225,.29), daylight);
+  vec3 transmission = exp(-vec3(1.87,1.43,1.08)*swim.x);
+  lit *= mix(vec3(.45,.62,.72),vec3(1.),daylight);
+  float alpha = visibility * (.99 - .27*swim.x);
+  gl_FragColor = vec4(mix(water,lit,transmission)*alpha,alpha);
 }`;
 
 export interface FishPose {
@@ -148,6 +196,7 @@ export interface FishPose {
   depth: number;
   turn: number;
   effort: number;
+  visibility: number;
 }
 
 export function createFishRenderer(canvas: HTMLCanvasElement, image: HTMLImageElement) {
@@ -175,6 +224,11 @@ export function createFishRenderer(canvas: HTMLCanvasElement, image: HTMLImageEl
     for (const index of mesh.indices) indices.push(start + index);
     return { count: mesh.indices.length, offset };
   });
+  const firstParticle = vertices.length / 9;
+  const maxParticles = 200;
+  for (let i = 0; i < maxParticles; i++) {
+    vertices.push(Math.random(), Math.random(), Math.random(), 0, 0, 0, 0, 0, 0);
+  }
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(vertices), gl.STATIC_DRAW);
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer());
@@ -195,11 +249,20 @@ export function createFishRenderer(canvas: HTMLCanvasElement, image: HTMLImageEl
   const swim = gl.getUniformLocation(program, 'swim');
   const placement = gl.getUniformLocation(program, 'placement');
   const daylight = gl.getUniformLocation(program, 'daylight');
-  return (fish: FishPose[], width: number, height: number, light: number) => {
+  const time = gl.getUniformLocation(program, 'time');
+  const visibility = gl.getUniformLocation(program, 'visibility');
+  const viewport = gl.getUniformLocation(program, 'viewport');
+  return (fish: FishPose[], width: number, height: number, light: number, seconds: number) => {
     gl.viewport(0, 0, canvas.width, canvas.height);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.uniform1f(daylight, light);
+    gl.uniform1f(time, seconds);
+    gl.uniform2f(viewport, width, height);
+    gl.uniform1i(kind, 3);
+    gl.uniform4f(placement, 0, 0, canvas.width / width, 0);
+    gl.drawArrays(gl.POINTS, firstParticle, Math.min(maxParticles, Math.round(width * height / 6800)));
     for (const f of fish) {
+      if (f.x * width < -f.length || f.x * width > width + f.length) continue;
       const id = species.indexOf(f.type);
       const range = ranges[id];
       const scale = f.length / 200;
@@ -207,6 +270,7 @@ export function createFishRenderer(canvas: HTMLCanvasElement, image: HTMLImageEl
       gl.uniform4f(placement, 2*f.x-1, 1-2*f.y, scale/width, scale/height);
       gl.uniform4f(pose, f.yaw, f.pitch, f.bank, f.phase);
       gl.uniform3f(swim, f.depth, f.turn, f.effort);
+      gl.uniform1f(visibility, f.visibility);
       gl.drawElements(gl.TRIANGLES, range.count, gl.UNSIGNED_SHORT, range.offset);
     }
   };
