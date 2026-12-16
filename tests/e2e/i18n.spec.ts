@@ -22,11 +22,12 @@ for (const [path, heading, counterpart] of [
 test('English navigation stays in English for products and news', async ({ page }) => {
   await page.goto('/en/');
   const nav = page.getByRole('navigation', { name: 'Main navigation' });
-  await expect(nav.getByRole('link', { name: 'Products' })).toHaveAttribute('href', '/en/products');
+  const products = page.getByRole('link', { name: 'View All Products' });
+  await expect(products).toHaveAttribute('href', '/en/products');
   if (newsEnabled) await expect(nav.getByRole('link', { name: 'News' })).toHaveAttribute('href', '/en/news');
   else await expect(nav.getByRole('link', { name: 'News' })).toHaveCount(0);
 
-  await nav.getByRole('link', { name: 'Products' }).click();
+  await products.click();
   await expect(page).toHaveURL(/\/en\/products$/);
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await expect(page.getByRole('navigation', { name: 'Main navigation' })).toBeVisible();

@@ -25,7 +25,10 @@ for (const [path, title] of [['/', 'Lokasi Kami'], ['/en/', 'Our Locations']]) {
     await meeting.scrollIntoViewIfNeeded();
     await expect(meeting).toHaveAttribute('href',/wa\.me/);
     await page.keyboard.press('End');
-    await expect(page.locator('footer')).toBeInViewport();
+    const email = page.getByRole('link', { name: 'admin@katalislintasglobal.com' });
+    await expect(email).toHaveAttribute('href', 'mailto:admin@katalislintasglobal.com');
+    await expect(email).toBeInViewport();
+    await expect(page.getByRole('contentinfo')).toHaveCount(0);
   });
 }
 
@@ -47,6 +50,13 @@ test.describe('mobile underwater journey', () => {
       await page.setViewportSize({ width, height });
       await page.goto(path);
       await page.evaluate(async () => { await document.fonts.ready; });
+
+      const language = page.getByRole('link', { name: path === '/' ? /English/ : /Bahasa Indonesia/ });
+      await expect(language).toHaveAttribute('href', path === '/' ? '/en/' : '/');
+      await expect(language).toBeInViewport();
+      const languageBounds = (await language.boundingBox())!;
+      const logoBounds = (await page.getByRole('img', { name: 'PT Katalis Lintas Global' }).boundingBox())!;
+      expect(languageBounds.x).toBeGreaterThan(logoBounds.x + logoBounds.width);
 
       const spacing = () => page.evaluate(() => {
         const bounds = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();

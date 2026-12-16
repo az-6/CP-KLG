@@ -1,211 +1,65 @@
 ---
 import { company } from '../data/company';
-import { companyCopy, locations, meetingHrefFor, navigation, ui, type Locale } from '../i18n';
+import { meetingHrefFor, ui, type Locale } from '../i18n';
 import { isWhatsAppHref } from '../lib/whatsapp';
-import logoFull from '../assets/logo-klg-transparent.png';
 import EmailText from './EmailText.astro';
 
 interface Props {
   locale: Locale;
-  homepage?: boolean;
 }
 
-const { locale, homepage = false } = Astro.props;
+const { locale } = Astro.props;
 const t = ui[locale];
+const { email } = company.contact;
 const meetingHref = meetingHrefFor(locale);
+const whatsapp = isWhatsAppHref(meetingHref);
 ---
 
 <footer class="footer">
-  <div class="footer__keel">
-    <div class="container">
-      <div class="footer__stern">
-        <p class="footer__name" aria-hidden="true">Katalis Lintas Global</p>
-        <p class="port-line footer__port"><span>{t.port}</span><span>{t.since}</span></p>
-      </div>
-
-      <div class="footer__grid">
-        <div class="footer__plate">
-          <span class="footer__logo"><img src={logoFull.src} width={logoFull.width} height={logoFull.height} alt={company.name} loading="lazy" decoding="async" /></span>
-          <p class="footer__slogan">{companyCopy[locale].slogan}</p>
-          <p>{t.footerDescription}</p>
-        </div>
-
-        <div>
-          <h2>{t.footerNav}</h2>
-          <nav aria-label={homepage ? t.primaryNav : t.footerNav}>
-            <ul>
-              {navigation[locale].map((item) => <li><a href={item.href} hreflang={item.hreflang}>{item.label}</a></li>)}
-              {homepage && <li><a href={locale === 'id' ? '/en/' : '/'} hreflang={locale === 'id' ? 'en' : 'id'}>{t.otherLanguage}</a></li>}
-            </ul>
-          </nav>
-        </div>
-
-        <div>
-          <h2>{t.footerContact}</h2>
-          <ul>
-            {company.contact.address && <li>{company.contact.address}</li>}
-            {company.contact.email && <li><a href={`mailto:${company.contact.email}`}><EmailText email={company.contact.email} /></a></li>}
-            <li>
-              <a
-                href={meetingHref}
-                target={isWhatsAppHref(meetingHref) ? '_blank' : undefined}
-                rel={isWhatsAppHref(meetingHref) ? 'noopener noreferrer' : undefined}
-                data-whatsapp-source="footer"
-              >{t.whatsapp}</a>
-            </li>
-          </ul>
-        </div>
-
-        <div>
-          <h2>{t.footerLocations}</h2>
-          <ul>
-            {locations.map((location) => <li>{location.city}<span>, {location.region}</span></li>)}
-          </ul>
-        </div>
-      </div>
-
-      <div class="footer__bottom">
-        <span>© {new Date().getFullYear()} {company.name}</span>
-        <span>{t.footerNote}</span>
-      </div>
+  <div class="container footer__inner">
+    <span>© {new Date().getFullYear()} {company.name}</span>
+    <div class="footer__contact">
+      {email && <a href={`mailto:${email}`} aria-label={email}><EmailText {email} /></a>}
+      <a
+        href={meetingHref}
+        target={whatsapp ? '_blank' : undefined}
+        rel={whatsapp ? 'noopener noreferrer' : undefined}
+        data-whatsapp-source="footer"
+      >{whatsapp ? t.whatsapp : t.footerContact}</a>
     </div>
   </div>
 </footer>
 
 <style>
-  .footer__keel {
-    padding-block: 0 2rem;
-    color: var(--on-hull);
-    background: #04131f url('../assets/seafloor-contours.svg') right bottom / min(58rem, 95%) auto no-repeat;
-  }
-
-  .footer__keel > .container {
+  .footer {
     border-top: 1px solid rgb(166 221 229 / 22%);
-    padding-top: clamp(2.25rem, 5vw, 4rem);
-  }
-
-  .footer__stern {
-    padding-bottom: clamp(2rem, 4vw, 3rem);
-    border-bottom: var(--rule) solid rgba(255, 255, 255, 0.26);
-  }
-
-  .footer__name {
-    max-width: none;
-    margin: 0 0 0.75rem;
-    font-size: var(--text-stern);
-    font-stretch: var(--stretch-hull);
-    font-weight: 750;
-    letter-spacing: -0.035em;
-    line-height: 1.05;
-  }
-
-  .footer__port {
-    margin: 0;
-    color: var(--on-hull);
-  }
-
-  .footer__grid {
-    display: grid;
-    grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.75fr) minmax(0, 1.25fr) minmax(0, 1fr);
-    gap: 2.5rem;
-    padding-block: clamp(2.5rem, 5vw, 3.5rem);
-  }
-
-  .footer__plate p {
     color: var(--on-hull-soft);
-  }
-
-  .footer__logo {
-    display: block;
-    width: min(17rem, 100%);
-    margin-bottom: 1.5rem;
-    padding: 0.9rem 1rem;
-    border-radius: var(--radius-control);
-    background: var(--paint);
-  }
-
-  .footer__logo img {
-    width: 100%;
-    height: auto;
-  }
-
-  .footer__slogan {
-    margin-bottom: 0.5rem;
-    font-stretch: var(--stretch-plate);
-    font-weight: 760;
-  }
-
-  .footer h2 {
-    margin-bottom: 1rem;
-    color: var(--on-hull);
-    font-size: var(--text-label);
-    font-stretch: var(--stretch-hull);
-    font-weight: 780;
-    letter-spacing: 0.14em;
-  }
-
-  .footer ul {
-    display: grid;
-    gap: 0.55rem;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  .footer li {
-    color: var(--on-hull);
-    overflow-wrap: break-word;
-  }
-
-  .footer li span {
-    color: var(--on-hull-soft);
-  }
-
-  .footer a {
-    text-decoration-color: rgba(255, 255, 255, 0.45);
-  }
-
-  .footer a:hover {
-    text-decoration-color: currentColor;
-  }
-
-  .footer :focus-visible {
-    outline-color: var(--on-hull);
-  }
-
-  .footer__bottom {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    gap: 1rem;
-    padding-top: 1.5rem;
-    border-top: 1px solid rgba(255, 255, 255, 0.35);
-    color: var(--on-hull-soft);
+    background: #04131f;
     font-size: var(--text-small);
   }
 
-  @media (max-width: 900px) {
-    .footer__grid {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
-    .footer__plate {
-      grid-column: 1 / -1;
-    }
+  .footer__inner,
+  .footer__contact {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 1.5rem;
   }
 
-  @media (max-width: 520px) {
-    .footer__grid {
-      grid-template-columns: 1fr;
-    }
+  .footer__inner {
+    justify-content: space-between;
+    padding-block: .75rem;
+  }
 
-    /* Ditumpuk tanpa pemisah agar titik tidak tergantung di awal baris. */
-    .footer__port {
-      flex-direction: column;
-    }
+  .footer a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--on-hull);
+    overflow-wrap: anywhere;
+  }
 
-    .footer__port > span + span::before {
-      content: none;
-    }
+  .footer a:focus-visible {
+    outline-color: var(--on-hull);
   }
 </style>

@@ -75,11 +75,7 @@ export const ui = {
     otherLanguage: 'English',
     port: 'Muara Baru · Jakarta',
     since: `Sejak ${company.establishedYear}`,
-    footerNav: 'Navigasi',
     footerContact: 'Kontak bisnis',
-    footerLocations: 'Lokasi',
-    footerDescription: 'Pemasok tuna dan ikan dasar untuk distributor dan pedagang besar di Indonesia.',
-    footerNote: 'Informasi produk mengikuti hasil diskusi dan kesepakatan bisnis.',
     whatsapp: 'WhatsApp',
   },
   en: {
@@ -95,11 +91,7 @@ export const ui = {
     otherLanguage: 'Bahasa Indonesia',
     port: 'Muara Baru · Jakarta',
     since: `Since ${company.establishedYear}`,
-    footerNav: 'Navigation',
     footerContact: 'Business contact',
-    footerLocations: 'Locations',
-    footerDescription: 'Supplier of tuna and demersal fish for distributors and wholesalers in Indonesia.',
-    footerNote: 'Product details follow business discussion and agreement.',
     whatsapp: 'WhatsApp',
   },
 } as const;

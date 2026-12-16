@@ -4,11 +4,13 @@ import ocean from '../assets/ocean-showcase.webp';
 import logo from '../assets/logo-klg-transparent.png';
 import OceanSchool from '../components/OceanSchool.astro';
 import ButtonLink from '../components/ButtonLink.astro';
+import EmailText from '../components/EmailText.astro';
 import Hero from '../components/Hero.astro';
 import LocationsMap from '../components/LocationsMap.astro';
 import ProductRail from '../components/ProductRail.astro';
 import ProductShowcase from '../components/ProductShowcase.astro';
 import { features } from '../config/features';
+import { company } from '../data/company';
 import { companyCopy, meetingHrefFor, navigation, routes, ui, type Locale } from '../i18n';
 import { heroMedia, heroVideo, type HeroVideo } from '../lib/media';
 import { getHomeHero } from '../lib/sanity/home-hero-repository';
@@ -22,10 +24,11 @@ interface Props {
 
 const { locale, heroVideoOverride } = Astro.props;
 const id = locale === 'id';
+const otherLocale = id ? 'en' : 'id';
 const copy = companyCopy[locale];
 const meetingHref = meetingHrefFor(locale);
 const meetingLinks = navigation[locale].filter(link =>
-  link.href === routes.quality[locale] || link.href === routes.about[locale]
+  link.href !== routes.home[locale] && link.href !== routes.products[locale]
 );
 const [{ products }, homeHero] = await Promise.all([
   getProductCatalog(locale),
@@ -50,7 +53,10 @@ const galleryProducts = featured
     <OceanSchool />
   </div>
     <div class="scene surface" data-layer data-active>
-      <div class="surface__brand container"><img src={logo.src} width={logo.width} height={logo.height} alt="PT Katalis Lintas Global" /></div>
+      <div class="surface__brand container">
+        <img src={logo.src} width={logo.width} height={logo.height} alt={company.name} />
+        <ButtonLink href={routes.home[otherLocale]} hreflang={otherLocale} lang={otherLocale} variant="text" label={ui[locale].otherLanguage} />
+      </div>
       {heroClip || heroItems.length > 0 ? (
         <Hero {locale} title={copy.heroTitle} description={copy.heroDescription} primaryHref={meetingHref} media={heroItems} video={heroClip} />
       ) : <ProductShowcase {locale} product={featured} {meetingHref} hasGallery={galleryProducts.length > 0} />}
@@ -77,11 +83,16 @@ const galleryProducts = featured
         <h2 id="meeting-title">{id ? 'Jadwalkan Pertemuan' : 'Schedule a Meeting'}</h2>
         <p>{id ? 'Bahas spesifikasi produk, volume pasokan, dan pengiriman bersama tim kami.' : 'Discuss product specifications, order volumes, and shipping requirements with our team.'}</p>
         <ButtonLink href={meetingHref} label={ui[locale].meeting} analyticsSource="home-final" external={isWhatsAppHref(meetingHref)} />
-        <div class="meeting__links">
+        {company.contact.email && (
+          <a class="meeting__email" href={`mailto:${company.contact.email}`} aria-label={company.contact.email}>
+            <EmailText email={company.contact.email} />
+          </a>
+        )}
+        <nav class="meeting__links" aria-label={ui[locale].primaryNav}>
           {meetingLinks.map(link => (
             <a href={link.href}>{link.label}<span aria-hidden="true">→</span></a>
           ))}
-        </div>
+        </nav>
       </div>
     </section>
 </div>
@@ -103,8 +114,23 @@ const galleryProducts = featured
     background:radial-gradient(ellipse 9% 88% at 52% 0%,#b5ebff69,transparent),radial-gradient(ellipse 6% 72% at 28% 0%,#a5eaff50,transparent)}
   .scene {position:relative;min-height:var(--scene-space);display:grid;align-content:center;padding-block:1rem}
   .surface {display:block;padding:0}
-  .surface__brand {position:absolute;inset:clamp(1rem,3vh,2.25rem) 0 auto;pointer-events:none}
-  .surface__brand img {width:clamp(9rem,15vw,13rem);height:auto}
+  .surface__brand {
+    position: absolute;
+    inset: clamp(1rem, 3vh, 2.25rem) 0 auto;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem;
+    pointer-events: none;
+  }
+  .surface__brand img {width:clamp(10rem,16vw,14rem);max-width:51%;min-width:0;height:auto}
+  .surface__brand :global(.button-link) {
+    flex-shrink: 0;
+    border-width: 0;
+    white-space: nowrap;
+    pointer-events: auto;
+  }
   .scene h2 {font-size:clamp(2.6rem,6.4vw,6.3rem);letter-spacing:-.035em;line-height:1.01;margin:0;color:#f1f8fa}
   .collection {
     grid-template-columns: minmax(0, 1fr);
@@ -122,11 +148,15 @@ const galleryProducts = featured
     gap: .5rem 1.5rem;
     margin-bottom: clamp(1.4rem, 5svh, 3.5rem);
   }
+  .surface__brand :global(.button-link),
   .collection__heading :global(.button-link) {
     color: #ccf4f5;
     font-size: 1rem;
+  }
+  .collection__heading :global(.button-link) {
     border-color: #a3dad780;
   }
+  .surface__brand :global(.button-link:hover),
   .collection__heading :global(.button-link:hover) {color: white; border-color: currentColor}
   .scene-map {
     width:min(calc(100% - 2 * var(--gutter)), 183svh);
@@ -137,15 +167,23 @@ const galleryProducts = featured
   .meeting h2 {max-width:14ch;text-wrap:balance}
   .meeting p {font-size:var(--text-lead);max-width:42ch;margin:1.5rem auto;color:#d4e5eb}
   .meeting :global(.button-link) {color:#062634;border-color:#c8f2f1;background:#c8f2f1}
-  .meeting__links {display:flex;align-items:center;gap:.25rem 1.75rem;margin-top:1rem}
+  .meeting__email {display:inline-flex;align-items:center;min-height:44px;margin-top:.5rem;color:#d6e8eb;overflow-wrap:anywhere}
+  .meeting__links {display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:0 1.25rem;margin-top:.5rem}
   .meeting__links a {display:inline-flex;align-items:center;gap:.55rem;min-height:44px;
     padding-inline:.25rem;color:#d6e8eb;text-decoration:none}
   .meeting__links a:is(:hover,:focus-visible) {color:white;text-decoration:underline;text-underline-offset:.22em}
   .meeting__links span {color:#a6d3d9}
   @media(max-width:560px) {
-    .meeting__links {flex-direction:column;gap:0}
     .scene-map {width:calc(100% - 2rem)}
     .scene-map :global(.locations__chart) {margin-inline:-.5rem}
+  }
+  @media (max-width: 360px) {
+    .surface__brand :global(.button-link) { gap: .5rem; font-size: var(--text-small); }
+  }
+  @media (max-width: 340px) {
+    .surface__brand { gap: .375rem; }
+    .surface__brand :global(.button-link) { gap: .25rem; font-size: .8125rem; }
+    .surface__brand :global(.button-link svg) { width: .875rem; height: auto; }
   }
   @media(min-width:861px) and (max-height:820px) {
     .scene-map {padding-block:.5rem}
@@ -155,25 +193,27 @@ const galleryProducts = featured
     .seascape img {transform-origin:64% 5%;transform:translate3d(0,calc(var(--depth,0) * -8%),0) scale(calc(1.02 + var(--depth,0) * .22))}
     .sunlight {animation:sun 14s ease-in-out infinite alternate}
     @keyframes sun {from {transform:rotate(17deg)} to {transform:rotate(29deg)}}
-    .surface__brand {opacity:clamp(0,calc(1 - var(--travel,0) * 2),1)}
-    .scene-map h2 {transform:translate3d(0,calc(var(--travel,0) * 7svh),0)}
-    .scene-map :global(.locations) {--approach:min(0,var(--travel,0));transform-origin:52% 47%;transform:translate3d(0,calc(var(--approach) * 16svh),0) scale(calc(1 + var(--approach) * .05))}
-    .meeting__inner {transform:translate3d(0,calc(var(--travel,0) * 22svh),0) scale(calc(1 + var(--travel,0) * .1))}
+    .surface__brand img {opacity:clamp(0,calc(1 - var(--travel,0) * 2),1)}
   }
   @media (width > 900px) and (prefers-reduced-motion: no-preference) {
     .surface :global(.featured) {transform:translate3d(calc(var(--travel,0) * 1.5vw),calc(var(--travel,0) * 18svh),0)}
     .surface :global(.showcase__intro), .surface :global(.showcase__actions) {transform:translate3d(0,calc(var(--travel,0) * 9svh),0)}
     .collection__heading {transform:translate3d(0,calc(var(--travel,0) * 7svh),0)}
     .collection :global(.product-rail) {transform:translate3d(0,calc(var(--travel,0) * 13svh),0)}
+    .scene-map h2 {transform:translate3d(0,calc(var(--travel,0) * 7svh),0)}
+    .scene-map :global(.locations) {--approach:min(0,var(--travel,0));transform-origin:52% 47%;transform:translate3d(0,calc(var(--approach) * 16svh),0) scale(calc(1 + var(--approach) * .05))}
+    .meeting__inner {transform:translate3d(0,calc(var(--travel,0) * 22svh),0) scale(calc(1 + var(--travel,0) * .1))}
   }
   @media (max-width: 900px) {
-    .ocean-home { --scene-space: 100svh; }
+    .ocean-home { --scene-space: 0px; }
     /* The sticky backdrop covers the screen in both browser toolbar states. */
     .ocean-window { height: 100lvh; margin-bottom: -100lvh; }
-    .surface, .collection { min-height: 0; }
-    .surface__brand { position: static; padding-top: 1.25rem; }
+    .surface__brand { position: relative; inset: auto; padding-top: 1.25rem; }
     .collection { padding-block: 1.5rem 2rem; }
     .collection__inner { max-width: none; padding-block: 0; }
     .collection__heading { margin-bottom: 1.5rem; }
+    .waters { padding-block: 2rem 1rem; }
+    .scene-map { padding-block: 0; }
+    .scene-map h2 { font-size: 1.875rem; margin-bottom: .75rem; }
   }
 </style>

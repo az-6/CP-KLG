@@ -39,7 +39,6 @@
   --text-small: 0.875rem;
   --text-label: 0.8rem;
   --text-port: clamp(0.85rem, 1.05vw, 1rem);
-  --text-stern: clamp(1.85rem, 5.2vw, 4.75rem);
   --text-numeral: 1.5rem;
   --text-numeral-lg: clamp(2.25rem, 3.6vw, 3.25rem);
   --text-numeral-xxl: clamp(5rem, 14vw, 11rem);

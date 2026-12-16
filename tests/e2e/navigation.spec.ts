@@ -8,9 +8,10 @@ test('homepage identifies the company and exposes primary navigation', async ({ 
   );
 
   const nav = page.getByRole('navigation', { name: 'Navigasi utama' });
-  for (const label of ['Beranda', 'Produk', 'Mutu & Proses', 'Tentang Kami', 'Hubungi Kami']) {
+  for (const label of ['Mutu & Proses', 'Tentang Kami', 'Hubungi Kami']) {
     await expect(nav.getByRole('link', { name: label })).toBeVisible();
   }
+  await expect(page.getByRole('link', { name: 'Lihat Semua Produk' })).toHaveAttribute('href', '/produk');
 });
 
 for (const [path, heading] of [
