@@ -42,9 +42,7 @@ const photo = productPhotos(product, locale, [480, 720])[0];
     </div>
     <div class="product-card__body">
       <Heading class="product-card__name"><ProductName name={product.name} /></Heading>
-      {compact ? (
-        <span class="product-card__arrow" aria-hidden="true">↗</span>
-      ) : (
+      {!compact && (
         <>
           {product.scientificName && <p class="product-card__scientific">{product.scientificName}</p>}
           <span class="product-card__action">{linkLabel} <span aria-hidden="true">→</span></span>
@@ -153,10 +151,6 @@ const photo = productPhotos(product, locale, [480, 720])[0];
     border-radius: var(--radius-card);
   }
   .product-card--compact .product-card__body {
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
-    gap: .75rem;
     color: #eff8fa;
     padding: 1rem .15rem;
     border-color: #bce5ed4d;
@@ -168,14 +162,5 @@ const photo = productPhotos(product, locale, [480, 720])[0];
     font-weight: 650;
     letter-spacing: -.025em;
     overflow-wrap: anywhere;
-  }
-  .product-card__arrow {
-    font-size: 1.6rem;
-    line-height: 1;
-    color: #b6e9ee;
-    transition: transform 350ms var(--ease-out);
-  }
-  .product-card__link:is(:hover, :focus-visible) .product-card__arrow {
-    transform: translate(2px,-2px);
   }
 </style>

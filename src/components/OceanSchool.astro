@@ -1,4 +1,5 @@
 ---
+import { Image } from 'astro:assets';
 import tuna from '../assets/yellowfin-preview.webp';
 import butterfly from '../assets/butterflyfish.webp';
 import silver from '../assets/pelagic-blue.webp';
@@ -7,11 +8,14 @@ const fish = [
   { type: 'silver', image: silver },
   { type: 'butterfly', image: butterfly },
   { type: 'yellowfin', image: tuna },
+  { type: 'silver', image: silver, deep: true },
+  { type: 'yellowfin', image: tuna, deep: true },
 ];
 ---
 <div class="resident-school" aria-hidden="true">
-  {fish.map(({ type, image }) => (
-    <img data-fish={type} src={image.src} width={image.width} height={image.height} alt="" />
+  {fish.map(({ type, image, deep }) => (
+    <Image data-fish={type} class:list={{ deep }} src={image} width={type === 'butterfly' ? 160 : image.width}
+      alt="" loading="eager" fetchpriority="low" />
   ))}
   <canvas></canvas>
 </div>
@@ -33,7 +37,7 @@ const fish = [
 
   .resident-school { overflow: clip; }
 
-  /* The still composition also sets the swimming lanes and maximum lengths. */
+  /* The still composition sets each group's starting point and maximum size. */
   [data-fish] {
     position: absolute;
     height: auto;
@@ -42,18 +46,18 @@ const fish = [
     filter: saturate(.42) brightness(.76);
   }
   [data-fish="silver"] {
-    top: 20%;
+    top: 20svh;
     left: 61%;
     width: clamp(1.9rem, 4.7vw, 4.8rem);
   }
   [data-fish="butterfly"] {
     left: 88%;
-    top: 68%;
+    top: 68svh;
     width: clamp(2.2rem, 4.6vw, 4.5rem);
   }
   [data-fish="yellowfin"] {
     left: 32%;
-    top: 82%;
+    top: 82svh;
     width: clamp(4.2rem, 9vw, 9rem);
   }
   canvas { visibility: hidden; }
@@ -61,8 +65,20 @@ const fish = [
   [data-model] [data-fish] { visibility: hidden; }
 
   @media (max-width: 900px) {
-    [data-fish="silver"] { top: 34%; left: 71%; }
-    [data-fish="butterfly"] { top: 51%; left: 88%; }
-    [data-fish="yellowfin"] { top: 74%; left: 76%; }
+    [data-fish="silver"] { top: 34svh; left: 71%; }
+    [data-fish="butterfly"] { top: 51svh; left: 88%; }
+    [data-fish="yellowfin"] { top: 74svh; left: 76%; }
+  }
+  [data-fish="silver"].deep {
+    top: 62%;
+    left: 74%;
+    width: clamp(1.6rem, 3.6vw, 3.8rem);
+    opacity: .3;
+  }
+  [data-fish="yellowfin"].deep {
+    top: 75%;
+    left: 27%;
+    width: clamp(3.1rem, 6.4vw, 6.4rem);
+    opacity: .27;
   }
 </style>

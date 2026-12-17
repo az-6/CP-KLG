@@ -2,6 +2,7 @@
 interface Props {
   href: string;
   variant?: 'primary' | 'secondary' | 'text';
+  showArrow?: boolean;
   external?: boolean;
   analyticsSource?: string;
   productSlug?: string;
@@ -15,6 +16,7 @@ interface Props {
 const {
   href,
   variant = 'primary',
+  showArrow = true,
   external = false,
   analyticsSource,
   productSlug,
@@ -36,9 +38,11 @@ const {
   data-product-slug={productSlug}
 >
   <span>{label}{srSuffix && <span class="visually-hidden"> {srSuffix}</span>}</span>
-  <svg aria-hidden="true" viewBox="0 0 20 20" width="18" height="18">
-    <path d="M3 10h12.5M10.5 5l5 5-5 5" fill="none" stroke="currentColor" stroke-linecap="square" stroke-width="2.4" />
-  </svg>
+  {showArrow && (
+    <svg aria-hidden="true" viewBox="0 0 20 20" width="18" height="18">
+      <path d="M3 10h12.5M10.5 5l5 5-5 5" fill="none" stroke="currentColor" stroke-linecap="square" stroke-width="2.4" />
+    </svg>
+  )}
 </a>
 
 <style>

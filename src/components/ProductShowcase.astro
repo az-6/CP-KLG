@@ -1,16 +1,39 @@
 ---
 import { Image } from 'astro:assets';
 import loin from '../assets/tuna-loin-fresh-lit.webp';
+import shrimp from '../assets/udang-cutout.webp';
+import squid from '../assets/cumi-cutout.webp';
+import tongkol from '../assets/tongkol-cutout.webp';
 import { companyCopy, productPath, routes, ui, type Locale } from '../i18n';
 import { isWhatsAppHref } from '../lib/whatsapp';
 import type { ProductDocument } from '../types/sanity';
 import ButtonLink from './ButtonLink.astro';
 
-interface Props { locale: Locale; product?: ProductDocument; meetingHref: string; hasGallery: boolean }
-const {locale, product, meetingHref, hasGallery} = Astro.props;
+interface Props { locale: Locale; products: ProductDocument[]; meetingHref: string }
+const {locale, products, meetingHref} = Astro.props;
 const copy = companyCopy[locale];
 const [headline, secondLine] = copy.slogan.split(', ');
-const productHref = product ? productPath(locale, product.slug) : routes.products[locale];
+const orbitLabel = locale === 'id' ? 'Produk pilihan' : 'Featured products';
+const imageProps = {
+  widths: [384, 640, 768, 960, 1280],
+  sizes: '(max-width: 560px) 88vw, (max-width: 900px) 480px, (max-width: 1440px) 45vw, 680px',
+  alt: '',
+  draggable: false,
+  loading: 'eager' as const,
+};
+const cutouts = [
+  { slug: 'tuna-loin-fresh', image: loin, name: 'Tuna Loin Fresh' },
+  { slug: 'udang', image: shrimp },
+  { slug: 'cumi', image: squid },
+  { slug: 'tongkol', image: tongkol },
+];
+const items = cutouts.flatMap(({ slug, image, name }) => {
+  const product = products.find(item => item.slug === slug);
+  return product ? [{ slug, image, name: name ?? product.name, href: productPath(locale, slug) }] : [];
+});
+if (!items.length) {
+  items.push({ slug: 'tuna-loin-fresh', image: loin, name: 'Tuna Loin Fresh', href: routes.products[locale] });
+}
 ---
 <section class="showcase">
   <div class="container showcase__inner">
@@ -18,20 +41,35 @@ const productHref = product ? productPath(locale, product.slug) : routes.product
       <h1>{headline}, <span>{secondLine}</span></h1>
       <p>{copy.heroDescription}</p>
     </div>
-    <div class="featured">
-      <a href={productHref} class="featured__link">
-        <span class="featured__loin" style={`--loin-mask: url('${loin.src}')`}>
-          <Image src={loin} widths={[480, 800, 1480]} sizes="(max-width: 900px) 90vw, 50vw" alt="" loading="eager" fetchpriority="high" />
-        </span>
-        <span class="featured__caption">Tuna Loin Fresh <span aria-hidden="true">→</span></span>
-      </a>
+    <div class:list={['featured', { 'featured--orbit': items.length > 1 }]} role="group" aria-label={orbitLabel} aria-describedby={items.length > 1 ? "orbit-help" : undefined} data-orbit>
+      {items.length > 1 && <span id="orbit-help" class="visually-hidden">
+        {locale === 'id' ? 'Geser atau gunakan tombol panah kiri dan kanan untuk mengganti produk.' : 'Swipe or use the left and right arrow keys to change products.'}
+      </span>}
+      <div class="featured__stage">
+        {items.map(({ slug, image, href, name }, index) => (
+          <a class="featured__link" {href} aria-label={name} data-item={slug} data-front={index === 0 ? '' : undefined}
+            aria-hidden={index ? 'true' : undefined} tabindex={index ? -1 : undefined} draggable="false">
+            <span class="featured__object">
+              {index === 0
+                ? <Image src={image} {...imageProps} fetchpriority="high" />
+                : <template><Image src={image} {...imageProps} fetchpriority="low" /></template>}
+            </span>
+            <span class="featured__caption">{name}</span>
+          </a>
+        ))}
+      </div>
     </div>
     <div class="showcase__actions">
-      <ButtonLink href={hasGallery ? '#products' : routes.products[locale]} label={locale === 'id' ? 'Lihat Produk' : 'Explore Products'} />
+      <ButtonLink href={products.length ? '#products' : routes.products[locale]} label={locale === 'id' ? 'Lihat Produk' : 'Explore Products'} />
       <ButtonLink href={meetingHref} label={ui[locale].meeting} variant="secondary" analyticsSource="hero" external={isWhatsAppHref(meetingHref)} />
     </div>
   </div>
 </section>
+
+<script>
+  import { startProductOrbit } from '../lib/product-orbit';
+  document.querySelectorAll<HTMLElement>('[data-orbit]').forEach(startProductOrbit);
+</script>
 <style>
   .showcase h1, .showcase__actions :global(.button-link--secondary) {color:#f1f8fa}
   .showcase__inner {
@@ -80,10 +118,9 @@ const productHref = product ? productPath(locale, product.slug) : routes.product
     background: #00699e;
   }
 
-  .showcase .showcase__actions :global(.button-link--primary:hover) {
+  .showcase .showcase__actions :global(.button-link--primary:is(:hover, :focus-visible)) {
     border-color: #b3e6ff;
-    color: #061b2e;
-    background: #b3e6ff;
+    background: #005680;
   }
 
   .showcase .showcase__actions :global(.button-link--secondary) {
@@ -91,30 +128,102 @@ const productHref = product ? productPath(locale, product.slug) : routes.product
     background: #061b2e82;
   }
 
-  .showcase .showcase__actions :global(.button-link--secondary:hover) {
-    color: #061b2e;
-    background: #eaf7ff;
+  .showcase .showcase__actions :global(.button-link--secondary:is(:hover, :focus-visible)) {
+    color: #f1f8fa;
+    border-color: #eaf7ff;
+    background: #0c4960;
   }
 
 
-  .featured { grid-area:product; align-self:center; }
-  .featured__link { display:grid; justify-items:center; gap:1.4rem; color:white; text-decoration:none; }
-  .featured__loin { display:block; width:100%; position:relative; transform:rotate(-5deg); }
-  .featured img { width:100%; height:auto; }
-  .featured__loin::after {
-    content:''; position:absolute; inset:0; pointer-events:none;
-    mask:var(--loin-mask) center / contain no-repeat;
-    background:radial-gradient(ellipse 27% 53% at 64% 20%,#def4f93b,transparent);
-    background-size:140% 100%; background-position:100% center;
+  .featured {
+    grid-area: product;
+    align-self: center;
+    min-width: 0;
+    --photo: clamp(11rem, min(22vw, 32svh), 21rem);
+    --rise: calc(var(--photo) * .78);
+    --radius: 28%;
+    --depth-range: 28rem;
+    --caption: 3.5rem;
   }
-  .featured__caption { padding:.18rem .65rem; border-inline-start:1px solid #9bd8fa; background:#071c2cbd; font-weight:670; }
-  .featured__link:is(:focus-visible,:hover) .featured__caption { text-decoration:underline; }
+  .featured__stage {
+    position: relative;
+    height: calc(var(--photo) + var(--caption));
+    touch-action: pan-y pinch-zoom;
+    user-select: none;
+  }
+  .featured--orbit .featured__stage {
+    margin-top: calc(var(--rise) * .82);
+  }
+  .featured__link {
+    --side: 0;
+    --near: 1;
+    --front: max(0, var(--near));
+    --falloff: calc(1 - var(--front));
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    color: white;
+    text-decoration: none;
+  }
+  .featured[data-save] .featured__link:not([data-front]),
+  .featured:not([data-ready]) .featured__link:not([data-front]) {display: none}
+  .featured__object {
+    position: absolute;
+    inset: 0 0 var(--caption);
+    display: grid;
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+    place-items: center;
+    transform:
+      translate(calc(var(--side) * (var(--radius) + 10% * var(--front))),
+        calc(var(--rise) * (var(--near) - 1 + var(--side) * .08)))
+      perspective(52rem)
+      translateZ(calc((var(--near) - 1) * var(--depth-range)))
+      rotateY(calc(var(--side) * -17deg))
+      scale(calc(.61 + .39 * var(--front) * var(--front) * var(--front)));
+    opacity: clamp(0, calc(.57 + .63 * var(--near)), 1);
+    z-index: calc(10 + 10 * var(--near));
+  }
+  .featured__object img {
+    width: 90%;
+    height: 100%;
+    min-height: 0;
+    object-fit: contain;
+    transform: rotate(var(--tilt, -5deg)) scale(var(--size, 1));
+    filter: saturate(calc(1 - .56 * var(--falloff))) brightness(calc(1 - .26 * var(--falloff)))
+      drop-shadow(0 .65rem 1rem #00142055);
+  }
+  [data-item="udang"] { --tilt: -5deg; --size: .9; --drift: 5s; }
+  [data-item="cumi"] { --tilt: 6deg; --drift: 6.5s; }
+  [data-item="tongkol"] { --tilt: -3deg; --drift: 7s; }
+  .featured__caption {
+    position: absolute;
+    z-index: 22;
+    bottom: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    padding: .2rem .65rem;
+    white-space: nowrap;
+    background: #071c2cb3;
+    border-inline-start: 1px solid #9bd8fa;
+    font-weight: 670;
+    visibility: hidden;
+    opacity: clamp(0, calc(4 * var(--near) - 2.8), 1);
+  }
+  .featured__link[data-front] .featured__caption {visibility: visible; pointer-events: auto}
+  .featured__link:not([aria-hidden]) .featured__object img {pointer-events: auto}
+  .featured__link:is(:focus-visible, :hover) .featured__caption {text-decoration: underline}
+  .featured__link:focus-visible {outline: none}
+  .featured__link:focus-visible .featured__object img {outline: 2px solid #ccf4f5; outline-offset: .25rem}
+
   @media (prefers-reduced-motion:no-preference) {
-    :global([data-active]) .featured__loin { animation:float 6s ease-in-out infinite alternate; }
-    :global([data-active]) .featured__loin::after { animation:glint 14s ease-in-out infinite; }
-    .featured__link:is(:focus-visible,:hover) .featured__loin {animation-play-state:paused}
+    .featured__object img {
+      animation: float var(--drift, 6s) ease-in-out infinite alternate;
+      animation-play-state: paused;
+    }
+    [data-running] .featured__object img, :global([data-active]) .featured:not(.featured--orbit) .featured__object img {
+      animation-play-state: running;
+    }
     @keyframes float {from {translate:0 -.28rem} to {translate:0 .28rem}}
-    @keyframes glint {0%,100% {background-position:100% center;opacity:.42} 50% {background-position:5% center;opacity:1}}
   }
   @media (max-width:900px) {
     .showcase__inner {
@@ -125,9 +234,19 @@ const productHref = product ? productPath(locale, product.slug) : routes.product
     }
     .showcase h1 { font-size:clamp(2.35rem,7vw,4.1rem); margin-bottom:.6rem; }
     .showcase__intro p {font-size:1rem}
-    .featured {width:min(100%,32rem);justify-self:center}
-    .featured__link {gap:.7rem}
-    .showcase__actions {margin-block-start:.5rem}
+    .featured {
+      width: min(100%, 32rem);
+      justify-self: center;
+      --photo: min(37vw, 13rem);
+      --caption: 2.7rem;
+      --rise: 2.2rem;
+      --radius: 22%;
+      --depth-range: 46rem;
+    }
+    .featured--orbit .featured__stage {margin-top: 0}
+    .featured__object {opacity: clamp(0, calc(1.9 * var(--near) - .79), 1)}
+    .featured__object img {width: 92%}
+    .showcase__actions {margin-block-start:.25rem}
   }
   @media (max-width:460px) {
     .showcase__actions {display:grid;grid-template-columns:1fr}
@@ -137,9 +256,8 @@ const productHref = product ? productPath(locale, product.slug) : routes.product
     .showcase__inner {gap:.75rem}
     .showcase h1 {font-size:clamp(1.85rem,7.5vw,2.4rem);margin-bottom:.45rem}
     .showcase__intro p {font-size:.875rem;line-height:1.4}
-    .featured {max-width:13rem}
-    .featured__link {gap:.35rem}
-    .showcase__actions {display:flex;gap:.4rem}
+    .featured {--caption: 2.5rem}
+    .showcase__actions {gap:.4rem}
     .showcase__actions :global(.button-link) {min-height:44px;font-size:.79rem;padding:.45rem .65rem}
   }
 </style>

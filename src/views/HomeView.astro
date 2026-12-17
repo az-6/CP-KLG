@@ -50,23 +50,23 @@ const galleryProducts = featured
       <Image src={ocean} alt="" widths={[640,960,1536]} sizes="100vw" loading="eager" />
       <span class="sunlight"></span>
     </div>
-    <OceanSchool />
   </div>
+  <OceanSchool />
     <div class="scene surface" data-layer data-active>
       <div class="surface__brand container">
         <img src={logo.src} width={logo.width} height={logo.height} alt={company.name} />
-        <ButtonLink href={routes.home[otherLocale]} hreflang={otherLocale} lang={otherLocale} variant="text" label={ui[locale].otherLanguage} />
+        <ButtonLink href={routes.home[otherLocale]} hreflang={otherLocale} lang={otherLocale} variant="text" showArrow={false} label={ui[locale].otherLanguage} />
       </div>
       {heroClip || heroItems.length > 0 ? (
         <Hero {locale} title={copy.heroTitle} description={copy.heroDescription} primaryHref={meetingHref} media={heroItems} video={heroClip} />
-      ) : <ProductShowcase {locale} product={featured} {meetingHref} hasGallery={galleryProducts.length > 0} />}
+      ) : <ProductShowcase {locale} {products} {meetingHref} />}
     </div>
     {galleryProducts.length > 0 && (
       <section class="scene collection" id="products" data-layer aria-labelledby="products-title">
         <div class="container collection__inner">
           <div class="collection__heading">
             <h2 id="products-title">{id ? 'Produk Kami' : 'Our Products'}</h2>
-            <ButtonLink href={routes.products[locale]} variant="text" label={id ? 'Lihat Semua Produk' : 'View All Products'} />
+            <ButtonLink href={routes.products[locale]} variant="text" showArrow={false} label={id ? 'Lihat Semua Produk' : 'View All Products'} />
           </div>
           <ProductRail products={galleryProducts} {locale} id="home-products" />
         </div>
@@ -132,6 +132,15 @@ const galleryProducts = featured
   }
   .scene {position:relative;min-height:var(--scene-space);display:grid;align-content:center;padding-block:1rem}
   .surface {display:block;padding:0}
+  .surface::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto auto;
+    width: max(22rem, 50%);
+    height: 12rem;
+    background: radial-gradient(ellipse at top right, #031420d9 15%, transparent 75%);
+    pointer-events: none;
+  }
   .surface__brand {
     position: absolute;
     inset: clamp(1rem, 3vh, 2.25rem) 0 auto;
@@ -185,6 +194,7 @@ const galleryProducts = featured
   .meeting h2 {max-width:14ch;text-wrap:balance}
   .meeting p {font-size:var(--text-lead);max-width:42ch;margin:1.5rem auto;color:#d4e5eb}
   .meeting :global(.button-link) {color:#062634;border-color:#c8f2f1;background:#c8f2f1}
+  .meeting :global(.button-link:is(:hover, :focus-visible)) {color:#062634;border-color:white;background:white}
   .meeting__email {display:inline-flex;align-items:center;min-height:44px;margin-top:.5rem;color:#d6e8eb;overflow-wrap:anywhere}
   .meeting__links {display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:0 1.25rem;margin-top:.5rem}
   .meeting__links a {display:inline-flex;align-items:center;gap:.55rem;min-height:44px;
@@ -196,12 +206,11 @@ const galleryProducts = featured
     .scene-map :global(.locations__chart) {margin-inline:-.5rem}
   }
   @media (max-width: 360px) {
-    .surface__brand :global(.button-link) { gap: .5rem; font-size: var(--text-small); }
+    .surface__brand :global(.button-link) { font-size: var(--text-small); }
   }
   @media (max-width: 340px) {
     .surface__brand { gap: .375rem; }
-    .surface__brand :global(.button-link) { gap: .25rem; font-size: .8125rem; }
-    .surface__brand :global(.button-link svg) { width: .875rem; height: auto; }
+    .surface__brand :global(.button-link) { font-size: .8125rem; }
   }
   @media(min-width:861px) and (max-height:820px) {
     .scene-map {padding-block:.5rem}
@@ -211,6 +220,8 @@ const galleryProducts = featured
     .seascape img {transform-origin:64% 5%;transform:translate3d(0,calc(var(--depth,0) * -8%),0) scale(calc(1.02 + var(--depth,0) * .22))}
     .sunlight::before {animation:refract 13s ease-in-out infinite alternate}
     .sunlight::after {animation:refract 19s -8s ease-in-out infinite alternate-reverse}
+    .ocean-home[data-still] .sunlight::before,
+    .ocean-home[data-still] .sunlight::after {animation-play-state:paused}
     @keyframes refract {
       from {transform:rotate(-6deg) scaleX(.91);opacity:.52}
       to {transform:rotate(9deg) scaleX(1.04);opacity:.95}

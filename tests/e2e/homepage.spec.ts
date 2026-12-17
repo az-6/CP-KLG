@@ -18,6 +18,9 @@ for (const [path, title] of [['/', 'Lokasi Kami'], ['/en/', 'Our Locations']]) {
     await scroll(115);
     await expect.poll(position).toBe(halfway);
     await expect(page.locator('.ocean-window')).toBeInViewport({ratio:.98});
+    expect(await page.locator('.resident-school').boundingBox()).toEqual(
+      await page.locator('[data-ocean-journey]').boundingBox(),
+    );
     await page.getByRole('heading',{name:title}).scrollIntoViewIfNeeded();
     await page.getByRole('button',{name:'Bitung',exact:true}).click();
     await expect(page.locator('#locations-title-bitung')).toBeVisible();
@@ -54,6 +57,10 @@ test.describe('mobile underwater journey', () => {
       const language = page.getByRole('link', { name: path === '/' ? /English/ : /Bahasa Indonesia/ });
       await expect(language).toHaveAttribute('href', path === '/' ? '/en/' : '/');
       await expect(language).toBeInViewport();
+      await expect(page.locator('.surface__brand a svg, .collection__heading a svg, [data-product-rail] button, .product-card__arrow')).toHaveCount(0);
+      const track = page.locator('[data-rail-track]');
+      await expect(track).toHaveCSS('display', 'grid');
+      await expect(track).toHaveCSS('overflow-x', 'auto');
       const languageBounds = (await language.boundingBox())!;
       const logoBounds = (await page.getByRole('img', { name: 'PT Katalis Lintas Global' }).boundingBox())!;
       expect(languageBounds.x).toBeGreaterThan(logoBounds.x + logoBounds.width);
@@ -67,6 +74,7 @@ test.describe('mobile underwater journey', () => {
           captionToActions: actions.top - bounds('.featured__caption').bottom,
           actionsToProducts: products.top - actions.bottom,
           productsTop: products.top + scrollY,
+          fishLayerTop: bounds('.resident-school').top + scrollY,
         };
       });
       const ocean = page.locator('.seascape img');
@@ -80,7 +88,9 @@ test.describe('mobile underwater journey', () => {
 
       await page.evaluate(() => scrollTo({ top: 220, behavior: 'instant' }));
       await expect.poll(backgroundPosition).not.toBe(initialPosition);
-      expect.soft(Math.abs((await spacing()).actionsToProducts - initial.actionsToProducts)).toBeLessThan(2);
+      const scrolled = await spacing();
+      expect.soft(Math.abs(scrolled.actionsToProducts - initial.actionsToProducts)).toBeLessThan(2);
+      expect(scrolled.fishLayerTop).toBeCloseTo(initial.fishLayerTop);
 
       await page.setViewportSize({ width, height: height + 74 });
       expect.soft(Math.abs((await spacing()).productsTop - initial.productsTop)).toBeLessThan(2);
@@ -90,4 +100,18 @@ test.describe('mobile underwater journey', () => {
       await expect.poll(backgroundPosition).toBe(initialPosition);
     });
   }
+});
+
+test('data saver keeps the homepage still without blocking product links', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'connection', { value: { saveData: true } });
+  });
+  await page.goto('/');
+  const orbit = page.locator('[data-orbit]');
+  await expect(orbit).toHaveAttribute('data-save', '');
+  await expect(orbit).not.toHaveAttribute('data-running', '');
+  await expect(orbit.locator('img')).toHaveCount(1);
+  await expect(orbit.locator('[data-front]')).toHaveAttribute('href', /produk/);
+  await expect(page.locator('[data-ocean-journey]')).toHaveAttribute('data-still', '');
+  await expect(page.locator('.resident-school')).not.toHaveAttribute('data-model', '');
 });

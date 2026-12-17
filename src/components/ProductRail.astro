@@ -10,77 +10,36 @@ interface Props {
 }
 
 const { products, locale, id } = Astro.props;
-const label = locale === 'en'
-  ? { list: 'Product list', prev: 'Previous products', next: 'Next products' }
-  : { list: 'Daftar produk', prev: 'Produk sebelumnya', next: 'Produk berikutnya' };
+const label = locale === 'en' ? 'Product list' : 'Daftar produk';
 ---
 
 <div class="product-rail" data-product-rail>
-  <ul id={id} class="product-rail__track" aria-label={label.list} tabindex="0" data-rail-track>
+  <ul id={id} class="product-rail__track" aria-label={label} tabindex="0" data-rail-track>
     {products.map((product) => (
       <li class="product-rail__item">
         <ProductCard product={product} headingLevel="h3" locale={locale} compact />
       </li>
     ))}
   </ul>
-
-  <!-- Kontrol hanya muncul lewat JavaScript bila produk melebihi lebar rel; tanpa JS rel tetap bisa digeser. -->
-  <div class="product-rail__controls" data-rail-controls hidden>
-    <button type="button" class="product-rail__button" aria-label={label.prev} aria-controls={id} data-rail-prev>
-      <svg aria-hidden="true" viewBox="0 0 20 20" width="20" height="20">
-        <path d="M17 10H4.5M9.5 5l-5 5 5 5" fill="none" stroke="currentColor" stroke-linecap="square" stroke-width="2.4" />
-      </svg>
-    </button>
-    <button type="button" class="product-rail__button" aria-label={label.next} aria-controls={id} data-rail-next>
-      <svg aria-hidden="true" viewBox="0 0 20 20" width="20" height="20">
-        <path d="M3 10h12.5M10.5 5l5 5-5 5" fill="none" stroke="currentColor" stroke-linecap="square" stroke-width="2.4" />
-      </svg>
-    </button>
-  </div>
 </div>
 
 <script>
-  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  import { saveData } from '../lib/save-data';
+
   const desktopMotion = window.matchMedia('(min-width: 861px) and (prefers-reduced-motion: no-preference)');
 
   document.querySelectorAll<HTMLElement>('[data-product-rail]').forEach((rail) => {
     const track = rail.querySelector<HTMLElement>('[data-rail-track]');
-    const controls = rail.querySelector<HTMLElement>('[data-rail-controls]');
-    const prev = rail.querySelector<HTMLButtonElement>('[data-rail-prev]');
-    const next = rail.querySelector<HTMLButtonElement>('[data-rail-next]');
-    if (!track || !controls || !prev || !next) return;
+    if (!track) return;
 
     const items = Array.from(track.querySelectorAll<HTMLElement>('.product-rail__item'));
-    const behavior = (): ScrollBehavior => (reducedMotion.matches ? 'auto' : 'smooth');
-    const maxScroll = () => track.scrollWidth - track.clientWidth;
+    if (saveData || items.length <= 3) return;
     let stepWidth = 0;
     let loopWidth = 0;
     const update = () => {
-      controls.hidden = maxScroll() <= 2;
-      stepWidth = items.length < 2
-        ? track.clientWidth
-        : items[1].getBoundingClientRect().left - items[0].getBoundingClientRect().left;
-      loopWidth = track.hasAttribute('data-loop') ? maxScroll() : 0;
+      stepWidth = items[1].getBoundingClientRect().left - items[0].getBoundingClientRect().left;
+      loopWidth = track.hasAttribute('data-loop') ? track.scrollWidth - track.clientWidth : 0;
     };
-
-    const move = (direction: number) => {
-      const end = maxScroll();
-      const atEdge = direction < 0 ? track.scrollLeft <= 2 : track.scrollLeft >= end - 2;
-      if (atEdge) {
-        const left = direction < 0 ? end : 0;
-        track.scrollTo({ left, behavior: loopWidth ? 'instant' : behavior() });
-        if (!loopWidth) return;
-      }
-      const current = track.scrollLeft / stepWidth;
-      const index = direction > 0 ? Math.floor(current + .01) : Math.ceil(current - .01);
-      track.scrollTo({ left: (index + direction) * stepWidth, behavior: behavior() });
-    };
-    next.addEventListener('click', () => move(1));
-    prev.addEventListener('click', () => move(-1));
-
-    new ResizeObserver(update).observe(track);
-    update();
-    if (items.length <= 3) return;
 
     // A repeated first viewport lets the scroll position wrap without a visible jump.
     const copies = items.slice(0, 3).map(item => {
@@ -105,7 +64,7 @@ const label = locale === 'en'
     const syncPlayback = () => {
       cancelAnimationFrame(frame);
       if (!loopWidth || !visible || document.hidden) return;
-      if (track.matches(':focus-within') || controls.querySelector('button:hover, :focus-visible')) return;
+      if (track.matches(':focus-within, :hover')) return;
       position = track.scrollLeft;
       lastTime = performance.now();
       frame = requestAnimationFrame(advance);
@@ -122,10 +81,9 @@ const label = locale === 'en'
       visible = entry.isIntersecting;
       syncPlayback();
     }).observe(track);
-    for (const button of [prev, next]) {
-      button.addEventListener('pointerenter', syncPlayback);
-      button.addEventListener('pointerleave', syncPlayback);
-    }
+    track.addEventListener('pointerenter', syncPlayback);
+    track.addEventListener('pointerleave', syncPlayback);
+    new ResizeObserver(update).observe(track);
     rail.addEventListener('focusin', syncPlayback);
     rail.addEventListener('focusout', () => queueMicrotask(syncPlayback));
     document.addEventListener('visibilitychange', syncPlayback);
@@ -158,7 +116,8 @@ const label = locale === 'en'
     list-style: none;
     scroll-behavior: smooth;
     scroll-snap-type: x mandatory;
-    scrollbar-width: none;
+    scrollbar-width: thin;
+    scrollbar-color: #9bd8fa transparent;
   }
 
   .product-rail__track:focus-visible {
@@ -166,6 +125,7 @@ const label = locale === 'en'
   }
 
   .product-rail__track[data-loop] {
+    scrollbar-width: none;
     scroll-snap-type: none;
     scroll-behavior: auto;
   }
@@ -180,40 +140,6 @@ const label = locale === 'en'
     width: 100%;
   }
 
-  .product-rail__controls {
-    display: flex;
-    justify-content: flex-end;
-    gap: .75rem;
-    margin-top: 1.25rem;
-  }
-
-  .product-rail__controls[hidden] {
-    display: none;
-  }
-
-  .product-rail__button {
-    display: grid;
-    width: 3rem;
-    height: 3rem;
-    border-radius: 50%;
-    border: 1px solid #bbe9ef80;
-    color: #d8f6f9;
-    background: #08253380;
-    cursor: pointer;
-    place-items: center;
-    transition: background-color 220ms var(--ease-out), color 220ms var(--ease-out);
-  }
-
-  .product-rail__button:hover {
-    color: #062634;
-    background: #c8f2f1;
-  }
-
-  .product-rail__button:focus-visible {
-    position: relative;
-    z-index: 1;
-  }
-
   @media (max-width: 860px) {
     .product-rail__track {
       grid-auto-columns: calc((100% - var(--rail-gap)) / 2);
@@ -222,9 +148,8 @@ const label = locale === 'en'
 
   @media (max-width: 600px) {
     .product-rail__track {
-      grid-auto-columns: 100%;
+      grid-auto-columns: 90%;
     }
-    .product-rail__controls { justify-content: center; }
   }
 
   @media (prefers-reduced-motion: reduce) {

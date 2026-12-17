@@ -1,3 +1,5 @@
+import { saveData } from './save-data';
+
 // The sections stay in normal flow so scrolling, focus, fragments, and the
 // expanding branch list all share the browser's own scroll position.
 export function animateDescent(journey: HTMLElement) {
@@ -5,6 +7,11 @@ export function animateDescent(journey: HTMLElement) {
   const windowLayer = journey.querySelector<HTMLElement>('.ocean-window')!;
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   let frame = 0;
+
+  function syncPlayback() {
+    journey.toggleAttribute('data-still', document.hidden || !!saveData);
+    schedule();
+  }
 
   function paint() {
     frame = 0;
@@ -18,7 +25,7 @@ export function animateDescent(journey: HTMLElement) {
     layers.forEach((layer, i) => {
       const travel = Math.max(-1, Math.min(1, -bounds[i].top / viewport));
       layer.style.setProperty('--travel', travel.toFixed(4));
-      layer.toggleAttribute('data-active', !motion.matches && bounds[i].bottom > 0 && bounds[i].top < viewport);
+      layer.toggleAttribute('data-active', !motion.matches && !document.hidden && !saveData && bounds[i].bottom > 0 && bounds[i].top < viewport);
     });
   }
   function schedule() {
@@ -30,5 +37,6 @@ export function animateDescent(journey: HTMLElement) {
   window.addEventListener('resize',schedule);
   window.addEventListener('pageshow',schedule);
   motion.addEventListener('change',schedule);
-  paint();
+  document.addEventListener('visibilitychange', syncPlayback);
+  syncPlayback();
 }

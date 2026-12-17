@@ -13,7 +13,7 @@ uniform vec4 pose; // yaw, pitch, roll, tail phase
 uniform vec4 placement; // normalized screen coordinates and projection scale
 uniform vec3 swim; // distance, turn rate, effort
 uniform mediump int kind;
-uniform float time, daylight;
+uniform float time;
 uniform vec2 viewport;
 varying vec3 local, surface;
 varying vec2 texcoord;
@@ -27,12 +27,12 @@ void main() {
     float depth = position.z;
     vec2 flow = vec2(1.8*time + 6.*sin(.26*time + position.y*16.), -2.5*time);
     vec2 drift = flow * (.38 + depth) / viewport;
-    drift.y += (1. - daylight) * (.07 + .17*depth);
     vec2 location = 2.04 * (fract(position.xy + drift) - .5);
     gl_Position = vec4(location, .95, 1.);
     gl_PointSize = (1.3 + 2.1*depth*depth) * placement.z;
     float beam = exp(-3.8*pow(abs(location.x - .43*location.y - .39),2.));
-    texcoord = vec2(depth, (.2 + .8*beam) * (.72 + .28*sin(time*.73 + position.x*39.)));
+    float light = .08 + .21*smoothstep(-1.,.85,location.y);
+    texcoord = vec2(depth, light * (.2 + .8*beam) * (.72 + .28*sin(time*.73 + position.x*39.)));
     return;
   }
   vec3 p = position, n = normal;
@@ -150,7 +150,7 @@ void main() {
   if (kind == 3) {
     float radius = length(gl_PointCoord - .5);
     float glow = 1. - smoothstep(.03,.5,radius);
-    float opacity = glow * texcoord.y * (.08 + .21*daylight) * (.52 + .48*texcoord.x);
+    float opacity = glow * texcoord.y * (.52 + .48*texcoord.x);
     gl_FragColor = vec4(vec3(.68,.92,.98)*opacity, opacity);
     return;
   }
@@ -197,6 +197,7 @@ export interface FishPose {
   turn: number;
   effort: number;
   visibility: number;
+  daylight: number;
 }
 
 export function createFishRenderer(canvas: HTMLCanvasElement, image: HTMLImageElement) {
@@ -252,10 +253,9 @@ export function createFishRenderer(canvas: HTMLCanvasElement, image: HTMLImageEl
   const time = gl.getUniformLocation(program, 'time');
   const visibility = gl.getUniformLocation(program, 'visibility');
   const viewport = gl.getUniformLocation(program, 'viewport');
-  return (fish: FishPose[], width: number, height: number, light: number, seconds: number) => {
+  return (fish: FishPose[], width: number, height: number, seconds: number) => {
     gl.viewport(0, 0, canvas.width, canvas.height);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-    gl.uniform1f(daylight, light);
     gl.uniform1f(time, seconds);
     gl.uniform2f(viewport, width, height);
     gl.uniform1i(kind, 3);
@@ -270,6 +270,7 @@ export function createFishRenderer(canvas: HTMLCanvasElement, image: HTMLImageEl
       gl.uniform4f(placement, 2*f.x-1, 1-2*f.y, scale/width, scale/height);
       gl.uniform4f(pose, f.yaw, f.pitch, f.bank, f.phase);
       gl.uniform3f(swim, f.depth, f.turn, f.effort);
+      gl.uniform1f(daylight, f.daylight);
       gl.uniform1f(visibility, f.visibility);
       gl.drawElements(gl.TRIANGLES, range.count, gl.UNSIGNED_SHORT, range.offset);
     }
